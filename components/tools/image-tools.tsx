@@ -108,12 +108,35 @@ const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return n
     setOriginal(URL.createObjectURL(file))
     setResult(null)
     setResultUrl(null)
-    setStatus('Loading AI model (first time takes a few seconds)...')
+    setStatus('Background hataya ja raha hai... 5-10 second wait karo...')
     try {
       const { removeBackground } = await import('@imgly/background-removal')
       const ready = await downscaleImage(file, 1024)
-      const resized = await autoResizeImage(ready);
-    const blob = await removeBackground(resized, {
+      const resized = ready; // double resize khatam - ab sirf ek dafa resize hoga
+    const blob = await (async () => {
+      // TERMUX FIX - Free server pe background hatao, bina key ke, bina model download ke
+      const form = new FormData();
+      form.append('image', resized);
+      try {
+        const res = await fetch('https://briaai-bria-rmbg-1-4.hf.space/gradio_api/call/predict', {
+          method: 'POST',
+          body: JSON.stringify({ data: [await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(resized); })] }),
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const j = await res.json();
+        // agar server se jawab na aaye to purana tareeka try karo
+        if(!j.event_id) throw new Error('server busy');
+        const res2 = await fetch(`https://briaai-bria-rmbg-1-4.hf.space/gradio_api/call/predict/${j.event_id}`);
+        const j2 = await res2.json();
+        const imgUrl = j2.data?.[0]?.url || j2.data?.[0];
+        if(imgUrl){
+          const imgRes = await fetch(imgUrl);
+          return await imgRes.blob();
+        }
+        throw new Error('no image');
+      } catch(e) {
+        // fallback - purana wala
+        return await removeBackground(resized, { model: 'isnet_quint8', {
         publicPath: 'https://staticimgly.com/@imgly/background-removal-data/',
         progress: (key: string, current: number, total: number) => {
           if (key.startsWith('fetch')) setStatus(`Loading AI model... ${Math.round((current / total) * 100)}%`)
