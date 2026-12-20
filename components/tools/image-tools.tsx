@@ -136,7 +136,7 @@ const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return n
         throw new Error('no image');
       } catch(e) {
         // fallback - purana wala
-        return await removeBackground(resized, { model: 'isnet_quint8', {
+        return await removeBackground(resized, { model: 'isnet_quint8',
         publicPath: 'https://staticimgly.com/@imgly/background-removal-data/',
         progress: (key: string, current: number, total: number) => {
           if (key.startsWith('fetch')) setStatus(`Loading AI model... ${Math.round((current / total) * 100)}%`)
