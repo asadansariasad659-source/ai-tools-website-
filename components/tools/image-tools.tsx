@@ -136,6 +136,7 @@ const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return n
         throw new Error('no image');
       } catch(e) {
   } catch(e) {
+    try {
     const fallbackBlob = await removeBackground(resized, { model: 'isnet_quint8', publicPath: 'https://staticimgly.com/@imgly/background-removal-data/', progress: (key: string, current: number, total: number) => { if (key.startsWith('fetch')) setStatus('Loading AI model...'); else setStatus('Removing background...'); } });
     setResult(fallbackBlob);
     setResultUrl(URL.createObjectURL(fallbackBlob));
@@ -143,7 +144,8 @@ const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return n
     } catch (e) {
       console.error('[bg-remover]', e)
       setStatus(null)
-      toast.error('Connection is slow or image is too large. Please refresh and try again.')
+      }
+    toast.error('Connection is slow or image is too large. Please refresh and try again.')
     }
   }
 
