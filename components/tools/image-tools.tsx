@@ -76,7 +76,7 @@ export function AiImageGenerator() {
 }
 
 
-// AUTO SIZE - photo khud hi choti hogi, user ko kuch nahi karna
+// Auto resize image to optimize performance
 async function autoResizeImage(file: Blob): Promise<Blob> {
   return new Promise((resolve) => {
     const img = new Image();
@@ -108,11 +108,11 @@ const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return n
     setOriginal(URL.createObjectURL(file))
     setResult(null)
     setResultUrl(null)
-    setStatus('Background hataya ja raha hai... 5-10 second wait karo...')
+    setStatus('Removing background... Please wait 5-10 seconds...')
     try {
       const { removeBackground } = await import('@imgly/background-removal')
       const ready = await downscaleImage(file, 1024)
-      const resized = ready; // double resize khatam - ab sirf ek dafa resize hoga
+      const resized = ready; // Single resize only
     const blob = await (async () => {
       // TERMUX FIX - Free server pe background hatao, bina key ke, bina model download ke
       const form = new FormData();
@@ -149,7 +149,7 @@ const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return n
     } catch (e) {
       console.error('[bg-remover]', e)
       setStatus(null)
-      toast.error('Net slow hai ya photo bari thi. Page refresh karke dobara try karo - ab tool khud size maintain karega.')
+      toast.error('Connection is slow or image is too large. Please refresh and try again.')
     }
   }
 
