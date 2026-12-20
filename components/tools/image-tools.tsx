@@ -114,7 +114,7 @@ const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return n
       const ready = await downscaleImage(file, 1024)
       const resized = ready; // Single resize only
     const blob = await (async () => {
-      // TERMUX FIX - Free server pe background hatao, bina key ke, bina model download ke
+      // TERMUX FIX - Free server - remove background without key, without model download
       const form = new FormData();
       form.append('image', resized);
       try {
@@ -124,7 +124,7 @@ const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return n
           headers: { 'Content-Type': 'application/json' }
         });
         const j = await res.json();
-        // agar server se jawab na aaye to purana tareeka try karo
+        // If server does not respond, try fallback method
         if(!j.event_id) throw new Error('server busy');
         const res2 = await fetch(`https://briaai-bria-rmbg-1-4.hf.space/gradio_api/call/predict/${j.event_id}`);
         const j2 = await res2.json();
