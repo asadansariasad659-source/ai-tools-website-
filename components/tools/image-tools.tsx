@@ -126,8 +126,15 @@ const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return n
         const j = await res.json();
         // If server does not respond, try fallback method
         if(!j.event_id) throw new Error('server busy');
-        const res2 = await fetch(`https://briaai-bria-rmbg-1-4.hf.space/gradio_api/call/predict/${j.event_id}`);
-        const j2 = await res2.json();
+        let j2:any=null;
+        for(let i=0;i<30;i++){
+          await new Promise(r=>setTimeout(r,1500));
+          const res2 = await fetch(`https://briaai-bria-rmbg-1-4.hf.space/gradio_api/call/predict/${j.event_id}`);
+          j2 = await res2.json();
+          if(j2.data && j2.data[0]) break;
+          if(j2.status==='COMPLETE') break;
+        }
+        if(!j2) throw new Error('server timeout');
         const imgUrl = j2.data?.[0]?.url || j2.data?.[0];
         if(imgUrl){
           const imgRes = await fetch(imgUrl);
