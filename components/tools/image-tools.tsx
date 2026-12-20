@@ -81,7 +81,7 @@ export function BackgroundRemover() {
   const [resultUrl, setResultUrl] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
 
-  const makeReady = (file: File) => { return new Promise<Blob>((resolve) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); let w = img.width, h = img.height; const m = 1024; if (w > m || h > m) { const r = Math.min(m/w, m/h); w = Math.floor(w*r); h = Math.floor(h*r); } c.width = w; c.height = h; c.getContext('2d')!.drawImage(img,0,0,w,h); c.toBlob((b) => resolve(b!), 'image/png', 0.9); }; img.src = URL.createObjectURL(file); }); };
+const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return new Promise((resolve, reject) => { const img = new Image(); const url = URL.createObjectURL(file); img.onload = () => { URL.revokeObjectURL(url); let { width, height } = img; if (width <= maxSize && height <= maxSize) { resolve(file); return } const scale = Math.min(maxSize / width, maxSize / height); width = Math.round(width * scale); height = Math.round(height * scale); const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; const ctx = canvas.getContext('2d'); if (!ctx) return reject(new Error('Canvas fail')); ctx.drawImage(img, 0, 0, width, height); canvas.toBlob((b) => { if (b) resolve(b); else reject(new Error('Compress fail')) }, 'image/png', 0.9) }; img.onerror = () => reject(new Error('Load fail')); img.src = url }) }
 
   const process = async (file: File) => {
     setOriginal(URL.createObjectURL(file))
@@ -90,7 +90,7 @@ export function BackgroundRemover() {
     setStatus('Loading AI model (first time takes a few seconds)...')
     try {
       const { removeBackground } = await import('@imgly/background-removal')
-      const ready = await makeReady(file)
+      const ready = await downscaleImage(file, 1024)
       const blob = await removeBackground(ready, {
         publicPath: 'https://staticimgly.com/@imgly/background-removal-data/',
         progress: (key: string, current: number, total: number) => {
