@@ -99,7 +99,7 @@ export function ImageConverter() {
 
 export function BackgroundRemover() {
   const { preview, pick } = useImage()
-  return (<Card emoji="✂️" title="Background Remover" sub="Remove photo background with AI - Free"><Picker preview={preview} onPick={pick} /><div className="rounded-2xl bg-amber-50 p-4 text-sm leading-relaxed text-amber-800">💡 <strong>How to use:</strong><br />1. Click below to open remove.bg (100% Free)<br />2. Upload your photo there<br />3. Download with transparent background<br />4. Come back here to compress or resize it</div><a href="/tools/background-remover" target="_self" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 font-bold text-white shadow-lg active:scale-[0.98]"><Upload /> Open remove.bg - Free Background Remover</a><p className="text-center text-xs text-muted-foreground">We will add built-in AI background remover soon. Stay tuned!</p></Card>)
+  return (<Card emoji="✂️" title="Background Remover" sub="Remove photo background with AI - Free"><Picker preview={preview} onPick={pick} /><div className="rounded-2xl bg-amber-50 p-4 text-sm leading-relaxed text-amber-800">💡 <strong>How to use:</strong><br />1. Click below to open remove.bg (100% Free)<br />2. Upload your photo there<br />3. Download with transparent background<br />4. Come back here to compress or resize it</div><p className="text-center text-xs text-muted-foreground">We will add built-in AI background remover soon. Stay tuned!</p></Card>)
 }
 
 export function ImageEditor() {
