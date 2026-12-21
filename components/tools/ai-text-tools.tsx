@@ -1,18 +1,31 @@
 'use client'
 
 import { useState } from 'react'
+import { Sparkles, Copy, Download } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AreaField,
   ChoiceGroup,
   CopyButton,
   DownloadButton,
-  Field,
   ResultPanel,
+  SelectField,
   SubmitButton,
   downloadText,
   postJson,
 } from '@/components/tools/shared'
+
+function Card({ emoji, title, sub, children }: { emoji: string; title: string; sub: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center gap-3">
+        <span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-2xl shadow-lg shadow-violet-200">{emoji}</span>
+        <div><h2 className="text-lg font-extrabold leading-tight">{title}</h2><p className="text-sm text-muted-foreground">{sub}</p></div>
+      </div>
+      {children}
+    </div>
+  )
+}
 
 function useRun<T>() {
   const [loading, setLoading] = useState(false)
@@ -20,185 +33,92 @@ function useRun<T>() {
   const run = async (body: unknown, url = '/api/ai') => {
     setLoading(true)
     try {
-      setData(await postJson<T>(url, body))
+      const res = await postJson<{ result?: T; output?: T; text?: T }>(url, body)
+      const out = (res.result ?? res.output ?? res.text) as T
+      if (!out) throw new Error('No result')
+      setData(out)
+      return out
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Something went wrong')
-    } finally {
-      setLoading(false)
-    }
+      toast.error(e instanceof Error ? e.message : 'AI failed, try again')
+      return null
+    } finally { setLoading(false) }
   }
-  return { loading, data, run }
+  return { loading, data, setData, run }
 }
 
-function ListResult({ items, filename }: { items: string[]; filename: string }) {
-  const all = items.join('\n')
+function AiBox({ label, placeholder, button, onRun, loading, result, filename }: { label: string; placeholder: string; button: string; onRun: (text: string) => void; loading: boolean; result: string | null; filename: string }) {
+  const [text, setText] = useState('')
   return (
-    <ResultPanel>
-      <ol className="flex flex-col gap-2">
-        {items.map((item, i) => (
-          <li key={i} className="flex items-start justify-between gap-3 rounded-xl border bg-card p-3">
-            <span className="leading-relaxed">
-              <span className="me-2 font-semibold text-primary tabular-nums">{i + 1}.</span>
-              {item}
-            </span>
-            <CopyButton text={item} label="Copy" className="h-8 shrink-0 px-2.5" />
-          </li>
-        ))}
-      </ol>
-      <div className="flex flex-wrap gap-2">
-        <CopyButton text={all} label="Copy all" />
-        <DownloadButton onClick={() => downloadText(all, filename)} />
-      </div>
-    </ResultPanel>
-  )
-}
-
-function TextResult({ text, filename }: { text: string; filename: string }) {
-  return (
-    <ResultPanel>
-      <div className="max-h-[32rem] overflow-y-auto rounded-xl border bg-card p-4 leading-relaxed whitespace-pre-wrap">{text}</div>
-      <div className="flex flex-wrap gap-2">
-        <CopyButton text={text} />
-        <DownloadButton onClick={() => downloadText(text, filename)} />
-      </div>
-    </ResultPanel>
-  )
-}
-
-export function YoutubeTitleGenerator() {
-  const [topic, setTopic] = useState('')
-  const { loading, data, run } = useRun<{ items: string[] }>()
-  return (
-    <div className="flex flex-col gap-6">
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run({ kind: 'youtube-titles', topic }) }}>
-        <Field id="topic" label="Video topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. how to save money as a student" required maxLength={300} />
-        <SubmitButton loading={loading}>Generate 10 titles</SubmitButton>
+    <div className="flex flex-col gap-4">
+      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return toast.error('Pehle text likho'); onRun(text) }}>
+        <AreaField id={label} label={label} value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} required />
+        <p className="text-xs text-muted-foreground">{text.length} characters • {text.trim() ? text.trim().split(/\s+/).length : 0} words</p>
+        <SubmitButton loading={loading}><Sparkles /> {button}</SubmitButton>
       </form>
-      {data && <ListResult items={data.items} filename="youtube-titles.txt" />}
-    </div>
-  )
-}
-
-export function StoryEssayWriter() {
-  const [topic, setTopic] = useState('')
-  const [type, setType] = useState<'Story' | 'Essay'>('Story')
-  const [words, setWords] = useState(400)
-  const { loading, data, run } = useRun<{ text: string }>()
-  return (
-    <div className="flex flex-col gap-6">
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run({ kind: 'story', topic, type, words }) }}>
-        <ChoiceGroup label="Type" value={type} onChange={setType} options={['Story', 'Essay'] as const} />
-        <Field id="topic" label="Topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. A brave girl who saves her village" required maxLength={300} />
-        <Field id="words" label="Number of words (100 - 1500)" type="number" min={100} max={1500} step={50} value={words} onChange={(e) => setWords(Number(e.target.value))} required />
-        <SubmitButton loading={loading}>Write {type.toLowerCase()}</SubmitButton>
-      </form>
-      {data && <TextResult text={data.text} filename={`${type.toLowerCase()}.txt`} />}
-    </div>
-  )
-}
-
-export function BusinessNameGenerator() {
-  const [business, setBusiness] = useState('')
-  const { loading, data, run } = useRun<{ items: string[] }>()
-  return (
-    <div className="flex flex-col gap-6">
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run({ kind: 'business-names', business }) }}>
-        <Field id="business" label="Type of business" value={business} onChange={(e) => setBusiness(e.target.value)} placeholder="e.g. organic bakery, mobile repair shop" required maxLength={300} />
-        <SubmitButton loading={loading}>Generate 20 names</SubmitButton>
-      </form>
-      {data && <ListResult items={data.items} filename="business-names.txt" />}
-    </div>
-  )
-}
-
-export function BabyNameGenerator() {
-  const [religion, setReligion] = useState<'Muslim' | 'Hindu' | 'Christian' | 'Modern'>('Muslim')
-  const [gender, setGender] = useState<'Boy' | 'Girl'>('Boy')
-  const { loading, data, run } = useRun<{ names: { name: string; meaning: string }[] }>()
-  const text = data?.names.map((n) => `${n.name} - ${n.meaning}`).join('\n') ?? ''
-  return (
-    <div className="flex flex-col gap-6">
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run({ kind: 'baby-names', religion, gender }) }}>
-        <ChoiceGroup label="Origin" value={religion} onChange={setReligion} options={['Muslim', 'Hindu', 'Christian', 'Modern'] as const} />
-        <ChoiceGroup label="Gender" value={gender} onChange={setGender} options={['Boy', 'Girl'] as const} />
-        <SubmitButton loading={loading}>Find 10 names</SubmitButton>
-      </form>
-      {data && (
+      {result && (
         <ResultPanel>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {data.names.map((n) => (
-              <li key={n.name} className="rounded-xl border bg-card p-4">
-                <p className="font-heading text-lg font-bold">{n.name}</p>
-                <p className="text-sm text-muted-foreground">{n.meaning}</p>
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap gap-2">
-            <CopyButton text={text} label="Copy all" />
-            <DownloadButton onClick={() => downloadText(text, 'baby-names.txt')} />
-          </div>
+          <p className="whitespace-pre-wrap leading-relaxed">{result}</p>
+          <div className="flex flex-wrap gap-2"><CopyButton text={result} /><DownloadButton onClick={() => downloadText(result, filename)} /></div>
         </ResultPanel>
       )}
     </div>
   )
 }
 
-export function CaptionGenerator() {
-  const [product, setProduct] = useState('')
-  const { loading, data, run } = useRun<{ items: string[] }>()
+export function TextSummarizer() {
+  const { loading, data, run } = useRun<string>()
+  const [len, setLen] = useState('short')
   return (
-    <div className="flex flex-col gap-6">
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run({ kind: 'captions', product }) }}>
-        <Field id="product" label="Product or post" value={product} onChange={(e) => setProduct(e.target.value)} placeholder="e.g. handmade leather wallets" required maxLength={300} />
-        <SubmitButton loading={loading}>Generate 10 captions</SubmitButton>
-      </form>
-      {data && <ListResult items={data.items} filename="captions.txt" />}
-    </div>
+    <Card emoji="✨" title="AI Summarizer" sub="Lamba text, chhota summary - 1 tap me">
+      <ChoiceGroup label="Summary Length" value={len} onChange={setLen} options={[{ value: 'short', label: 'Short' }, { value: 'medium', label: 'Medium' }, { value: 'long', label: 'Detailed' }]} />
+      <AiBox label="Your Text" placeholder="Yahan lamba paragraph paste karo..." button="Summarize Now" loading={loading} result={data} filename="summary.txt" onRun={(t) => run({ task: 'summarize', text: t, length: len })} />
+    </Card>
   )
 }
 
-export function ApplicationWriter() {
-  const [name, setName] = useState('')
-  const [type, setType] = useState<'Leave' | 'Job' | 'Fee'>('Leave')
-  const [reason, setReason] = useState('')
-  const { loading, data, run } = useRun<{ text: string }>()
+export function Paraphraser() {
+  const { loading, data, run } = useRun<string>()
+  const [tone, setTone] = useState('simple')
   return (
-    <div className="flex flex-col gap-6">
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run({ kind: 'application', name, type, reason }) }}>
-        <Field id="name" label="Your name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={300} />
-        <ChoiceGroup label="Application type" value={type} onChange={setType} options={['Leave', 'Job', 'Fee'] as const} />
-        <AreaField id="reason" label="Reason / details" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. 3 days sick leave from 5 to 7 March, class 9-B" required maxLength={1000} />
-        <SubmitButton loading={loading}>Write application</SubmitButton>
-      </form>
-      {data && <TextResult text={data.text} filename={`${type.toLowerCase()}-application.txt`} />}
-    </div>
+    <Card emoji="🔄" title="AI Paraphraser" sub="Wahi baat, naye alfaaz me - plagiarism free">
+      <ChoiceGroup label="Tone" value={tone} onChange={setTone} options={[{ value: 'simple', label: 'Simple' }, { value: 'formal', label: 'Formal' }, { value: 'creative', label: 'Creative' }]} />
+      <AiBox label="Original Text" placeholder="Jis text ko dobara likhna hai wo yahan likho..." button="Paraphrase Now" loading={loading} result={data} filename="paraphrased.txt" onRun={(t) => run({ task: 'paraphrase', text: t, tone })} />
+    </Card>
   )
 }
 
-export function WhatsappMessageMaker() {
-  const [business, setBusiness] = useState('')
-  const [offer, setOffer] = useState('')
-  const { loading, data, run } = useRun<{ text: string }>()
+export function GrammarChecker() {
+  const { loading, data, run } = useRun<string>()
   return (
-    <div className="flex flex-col gap-6">
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run({ kind: 'whatsapp', business, offer }) }}>
-        <Field id="business" label="Business name" value={business} onChange={(e) => setBusiness(e.target.value)} required maxLength={300} />
-        <AreaField id="offer" label="Offer" value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="e.g. 30% off all shoes this weekend" required maxLength={500} />
-        <SubmitButton loading={loading}>Create message</SubmitButton>
-      </form>
-      {data && (
-        <>
-          <TextResult text={data.text} filename="whatsapp-message.txt" />
-          <a
-            href={`https://wa.me/?text=${encodeURIComponent(data.text)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            Open in WhatsApp
-          </a>
-        </>
-      )}
-    </div>
+    <Card emoji="✅" title="AI Grammar Fixer" sub="Spelling + Grammar dono theek karo">
+      <AiBox label="Your Text" placeholder="Yahan galti wala text likho..." button="Fix Grammar" loading={loading} result={data} filename="fixed.txt" onRun={(t) => run({ task: 'grammar', text: t })} />
+    </Card>
+  )
+}
+
+export function Translator() {
+  const { loading, data, run } = useRun<string>()
+  const [from, setFrom] = useState('English')
+  const [to, setTo] = useState('Urdu')
+  const langs = ['English', 'Urdu', 'Hindi', 'Arabic', 'French', 'German', 'Spanish', 'Chinese']
+  return (
+    <Card emoji="🌍" title="AI Translator" sub="Kisi bhi zuban me translate karo">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField id="from" label="From" value={from} onChange={setFrom} options={langs.map((l) => ({ value: l, label: l }))} />
+        <SelectField id="to" label="To" value={to} onChange={setTo} options={langs.map((l) => ({ value: l, label: l }))} />
+      </div>
+      <AiBox label="Text to Translate" placeholder="Translate karne wala text yahan likho..." button="Translate Now" loading={loading} result={data} filename="translation.txt" onRun={(t) => run({ task: 'translate', text: t, from, to })} />
+    </Card>
+  )
+}
+
+export function AiWriter() {
+  const { loading, data, run } = useRun<string>()
+  const [type, setType] = useState('caption')
+  return (
+    <Card emoji="✍️" title="AI Writer" sub="Caption, bio, email - sab kuch likhwayen">
+      <ChoiceGroup label="Kya likhna hai?" value={type} onChange={setType} options={[{ value: 'caption', label: 'Caption' }, { value: 'bio', label: 'Bio' }, { value: 'email', label: 'Email' }, { value: 'story', label: 'Story' }]} />
+      <AiBox label="Topic / Idea" placeholder="e.g. Meri chai wali dukaan ke liye funny caption..." button="Write Now" loading={loading} result={data} filename="ai-writing.txt" onRun={(t) => run({ task: 'write', text: t, type })} />
+    </Card>
   )
 }

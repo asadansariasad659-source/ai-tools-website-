@@ -1,344 +1,110 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 'use client'
-
-import { useEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Sparkles, Upload, FlipHorizontal, FlipVertical } from 'lucide-react'
 import { toast } from 'sonner'
-import { Label } from '@/components/ui/label'
-import { Slider } from '@/components/ui/slider'
-import {
-  AreaField,
-  ChoiceGroup,
-  DownloadButton,
-  ImageDrop,
-  ResultPanel,
-  SubmitButton,
-  downloadBlob,
-  downloadCanvas,
-  downloadDataUrl,
-  loadImage,
-  postJson,
-} from '@/components/tools/shared'
+import { ChoiceGroup, DownloadButton, ResultPanel, SelectField, SliderField, SubmitButton, downloadBlob } from '@/components/tools/shared'
 
-const checker =
-  'bg-[length:20px_20px] bg-[linear-gradient(45deg,var(--muted)_25%,transparent_25%,transparent_75%,var(--muted)_75%),linear-gradient(45deg,var(--muted)_25%,transparent_25%,transparent_75%,var(--muted)_75%)] [background-position:0_0,10px_10px]'
+function Card({ emoji, title, sub, children }: { emoji: string; title: string; sub: string; children: React.ReactNode }) {
+  return (<div className="flex flex-col gap-6"><div className="flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-2xl shadow-lg shadow-violet-200">{emoji}</span><div><h2 className="text-lg font-extrabold">{title}</h2><p className="text-sm text-muted-foreground">{sub}</p></div></div>{children}</div>)
+}
+function useImage() {
+  const [file, setFile] = useState<File | null>(null)
+  const [preview, setPreview] = useState('')
+  const [out, setOut] = useState<{ url: string; blob: Blob; name: string; info: string } | null>(null)
+  const pick = (f: File | null) => { if (!f) return; if (!f.type.startsWith('image/')) return toast.error('Please select an image file'); setFile(f); setOut(null); setPreview(URL.createObjectURL(f)) }
+  return { file, preview, out, setOut, pick }
+}
+function Picker({ preview, fileName, onPick }: { preview: string; fileName?: string; onPick: (f: File | null) => void }) {
+  const ref = useRef<HTMLInputElement>(null)
+  return (<div><input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => onPick(e.target.files?.[0] ?? null)} /><button type="button" onClick={() => ref.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-violet-300 bg-violet-50/50 p-6 active:scale-[0.99]">{preview ? <><img src={preview} alt="preview" className="max-h-64 rounded-2xl shadow-md object-contain" />{fileName && <span className="text-xs text-muted-foreground">{fileName}</span>}<span className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold shadow">Change Image</span></> : <><span className="flex size-16 items-center justify-center rounded-full bg-white text-4xl shadow-md">🖼️</span><span className="font-bold">Choose Image</span><span className="text-sm text-muted-foreground">Tap to select from gallery - JPG, PNG, WEBP, GIF</span><span className="rounded-full bg-violet-600 px-5 py-2 text-sm font-bold text-white shadow-md">Browse Files</span></>}</button></div>)
+}
+function loadImg(src: string) { return new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src }) }
+function formatKB(b: number) { if (b < 1024) return `${b} B`; if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`; return `${(b / (1024 * 1024)).toFixed(2)} MB` }
 
-function formatBytes(n: number) {
-  return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(2)} MB` : `${Math.round(n / 1024)} KB`
+export function ImageCompressor() {
+  const { file, preview, out, setOut, pick } = useImage()
+  const [quality, setQuality] = useState(75); const [format, setFormat] = useState('image/jpeg'); const [maxWidth, setMaxWidth] = useState(0); const [targetSize, setTargetSize] = useState('none'); const [loading, setLoading] = useState(false); const [originalSize, setOriginalSize] = useState('')
+  const handlePick = (f: File | null) => { if (f) setOriginalSize(formatKB(f.size)); pick(f) }
+  const run = async () => { if (!preview) return toast.error('Please choose an image first'); setLoading(true); try { const img = await loadImg(preview); let w = img.naturalWidth, h = img.naturalHeight; if (maxWidth > 0 && w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth } const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h); let q = quality / 100; let blob: Blob | null = null; if (targetSize !== 'none') { const targetKB = targetSize === '100kb' ? 100 : targetSize === '200kb' ? 200 : targetSize === '500kb' ? 500 : 1024; for (let tq = 0.92; tq >= 0.1; tq -= 0.08) { const b = await new Promise<Blob | null>((r) => c.toBlob(r, format, tq)); if (b && b.size / 1024 <= targetKB) { blob = b; q = tq; break } blob = b } } else { blob = await new Promise<Blob | null>((r) => c.toBlob(r, format, q)) } if (!blob) throw new Error('Failed'); const ext = format === 'image/png' ? 'png' : format === 'image/jpeg' ? 'jpg' : 'webp'; const saved = file ? Math.max(0, Math.round((1 - blob.size / file.size) * 100)) : 0; setOut({ url: URL.createObjectURL(blob), blob, name: `compressed.${ext}`, info: `Original: ${originalSize} - New: ${formatKB(blob.size)} - Saved: ${saved}% - ${w}x${h} - Quality ${Math.round(q * 100)}%` }); toast.success(`Done! Saved ${saved}% size`) } catch { toast.error('Compression failed') } finally { setLoading(false) } }
+  return (<Card emoji="🗜️" title="Image Compressor" sub="Reduce size without losing quality - Free, private & offline"><Picker preview={preview} fileName={file?.name} onPick={handlePick} /><ChoiceGroup label="Output Format" value={format} onChange={setFormat} options={[{ value: 'image/jpeg', label: 'JPG - Smallest' }, { value: 'image/png', label: 'PNG - Best Quality' }, { value: 'image/webp', label: 'WEBP - Modern' }]} /><SliderField label={`Quality: ${quality}%`} value={quality} onChange={setQuality} min={10} max={95} /><SelectField id="target" label="Target Size (Optional)" value={targetSize} onChange={setTargetSize} options={[{ value: 'none', label: 'No Target - Use Quality Slider' }, { value: '100kb', label: 'Under 100 KB - For Forms / Jobs' }, { value: '200kb', label: 'Under 200 KB - For WhatsApp' }, { value: '500kb', label: 'Under 500 KB' }, { value: '1mb', label: 'Under 1 MB' }]} /><SelectField id="maxwidth" label="Max Width (Optional)" value={String(maxWidth)} onChange={(v) => setMaxWidth(Number(v))} options={[{ value: '0', label: 'Original Width' }, { value: '800', label: '800px - For Website' }, { value: '1200', label: '1200px - For Blog' }, { value: '1920', label: '1920px - Full HD' }]} /><SubmitButton loading={loading} onClick={run}><Sparkles /> Compress Image Now</SubmitButton>{out && <ResultPanel><img src={out.url} alt="compressed" className="mx-auto max-h-64 rounded-2xl object-contain shadow-md" /><p className="text-center text-sm font-semibold text-violet-700">{out.info}</p><DownloadButton onClick={() => downloadBlob(out.blob, out.name)} label="Download Compressed Image" /></ResultPanel>}</Card>)
+}
+export function ImageResizer() {
+  const { file, preview, out, setOut, pick } = useImage()
+  const [w, setW] = useState(1080); const [h, setH] = useState(1080); const [keepRatio, setKeepRatio] = useState(true); const [fit, setFit] = useState('stretch'); const [format, setFormat] = useState('image/png'); const [loading, setLoading] = useState(false)
+  const presets = [{ label: 'Instagram Post', w: 1080, h: 1080, icon: '📸' }, { label: 'Instagram Story', w: 1080, h: 1920, icon: '📱' }, { label: 'Facebook Post', w: 1200, h: 630, icon: '📘' }, { label: 'Facebook Cover', w: 820, h: 312, icon: '🖼️' }, { label: 'YouTube Thumbnail', w: 1280, h: 720, icon: '▶️' }, { label: 'WhatsApp DP', w: 512, h: 512, icon: '🟢' }, { label: 'Passport Photo', w: 600, h: 600, icon: '🪪' }, { label: 'HD Wallpaper', w: 1920, h: 1080, icon: '🖥️' }, { label: 'A4 Print', w: 2480, h: 3508, icon: '🖨️' }, { label: 'Twitter / X Post', w: 1200, h: 675, icon: '🐦' }, { label: 'LinkedIn Banner', w: 1584, h: 396, icon: '💼' }, { label: 'TikTok Video', w: 1080, h: 1920, icon: '🎵' }]
+  const run = async () => { if (!preview) return toast.error('Please choose an image first'); setLoading(true); try { const img = await loadImg(preview); const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); if (fit === 'stretch') ctx.drawImage(img, 0, 0, w, h); else { const scale = fit === 'cover' ? Math.max(w / img.naturalWidth, h / img.naturalHeight) : Math.min(w / img.naturalWidth, h / img.naturalHeight); const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale; ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh) } const ext = format === 'image/png' ? 'png' : format === 'image/jpeg' ? 'jpg' : 'webp'; const blob = await new Promise<Blob | null>((r) => c.toBlob(r, format, 0.92)); if (!blob) throw new Error('Failed'); setOut({ url: URL.createObjectURL(blob), blob, name: `resized-${w}x${h}.${ext}`, info: `New Size: ${w} x ${h} px - Format: ${ext.toUpperCase()} - File Size: ${formatKB(blob.size)}` }); toast.success('Resized successfully!') } catch { toast.error('Resize failed') } finally { setLoading(false) } }
+  return (<Card emoji="📐" title="Image Resizer" sub="Resize for Instagram, Facebook, YouTube, WhatsApp, Passport & more"><Picker preview={preview} fileName={file?.name} onPick={pick} /><div className="flex flex-col gap-2"><span className="text-sm font-semibold">Quick Presets - Tap Any One</span><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{presets.map((p) => (<button key={p.label} type="button" onClick={() => { setW(p.w); setH(p.h) }} className={`rounded-2xl border-2 p-3 text-left text-sm font-semibold active:scale-95 ${w === p.w && h === p.h ? 'border-violet-600 bg-violet-50 shadow-md' : 'border-slate-200 bg-white'}`}><span className="block text-lg">{p.icon}</span>{p.label}<span className="block text-xs font-normal text-muted-foreground">{p.w} x {p.h}</span></button>))}</div></div><div className="grid gap-4 sm:grid-cols-2"><SliderField label={`Width: ${w}px`} value={w} onChange={(v) => { setW(v); if (keepRatio) setH(Math.round(v * 9 / 16)) }} min={50} max={4000} step={10} /><SliderField label={`Height: ${h}px`} value={h} onChange={setH} min={50} max={4000} step={10} /></div><ChoiceGroup label="Resize Mode" value={fit} onChange={setFit} options={[{ value: 'stretch', label: 'Stretch - Fill Full Size' }, { value: 'cover', label: 'Cover - Crop to Fill' }, { value: 'contain', label: 'Fit - Keep Full Image' }]} /><ChoiceGroup label="Output Format" value={format} onChange={setFormat} options={[{ value: 'image/png', label: 'PNG' }, { value: 'image/jpeg', label: 'JPG' }, { value: 'image/webp', label: 'WEBP' }]} /><label className="flex cursor-pointer items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={keepRatio} onChange={(e) => setKeepRatio(e.target.checked)} className="size-4 accent-violet-600" /> Keep aspect ratio (16:9)</label><SubmitButton loading={loading} onClick={run}><Sparkles /> Resize Image Now</SubmitButton>{out && <ResultPanel><img src={out.url} alt="resized" className="mx-auto max-h-64 rounded-2xl object-contain shadow-md" /><p className="text-center text-sm font-semibold text-violet-700">{out.info}</p><DownloadButton onClick={() => downloadBlob(out.blob, out.name)} label="Download Resized Image" /></ResultPanel>}</Card>)
 }
 
-export function AiImageGenerator() {
-  const styles = ['Realistic', 'Cartoon', '3D', 'Anime'] as const
-  const [prompt, setPrompt] = useState('')
-  const [style, setStyle] = useState<(typeof styles)[number]>('Realistic')
-  const [image, setImage] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-
-  return (
-    <div className="flex flex-col gap-6">
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          setLoading(true)
-          try {
-            const res = await postJson<{ image: string }>('/api/image', { prompt, style })
-            setImage(res.image)
-          } catch (err) {
-            toast.error(err instanceof Error ? err.message : 'Failed')
-          } finally {
-            setLoading(false)
-          }
-        }}
-      >
-        <AreaField id="prompt" label="Describe your image" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="e.g. A cozy tea stall on a rainy evening in Lahore" required minLength={3} maxLength={500} />
-        <ChoiceGroup label="Style" value={style} onChange={setStyle} options={styles} />
-        <SubmitButton loading={loading}>{loading ? 'Generating...' : 'Generate image'}</SubmitButton>
-      </form>
-      {(image || loading) && (
-        <ResultPanel>
-          {loading ? (
-            <div className="flex aspect-square w-full max-w-md items-center justify-center rounded-xl bg-muted">
-              <Loader2 className="size-8 animate-spin text-primary" aria-hidden="true" />
-              <span className="sr-only">Generating image</span>
-            </div>
-          ) : (
-            image && (
-              <>
-                <img src={image} alt={`AI generated ${style} image: ${prompt}`} className="w-full max-w-md rounded-xl" />
-                <DownloadButton onClick={() => downloadDataUrl(image, 'ai-image.png')} label="Download PNG" />
-              </>
-            )
-          )}
-        </ResultPanel>
-      )}
-    </div>
-  )
-}
-
-
-// Auto resize image to optimize performance
-async function autoResizeImage(file: Blob): Promise<Blob> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      let w = img.width, h = img.height;
-      const max = 1024;
-      if (w > max || h > max) {
-        if (w > h) { h = h * max / w; w = max; } else { w = w * max / h; h = max; }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(w); canvas.height = Math.round(h);
-      canvas.getContext('2d')?.drawImage(img, 0, 0, w, h);
-      canvas.toBlob((b) => resolve(b || file), 'image/jpeg', 0.92);
-    };
-    img.onerror = () => resolve(file);
-    img.src = URL.createObjectURL(file);
-  });
+export function ImageConverter() {
+  const { file, preview, out, setOut, pick } = useImage()
+  const [format, setFormat] = useState('image/png'); const [quality, setQuality] = useState(90); const [loading, setLoading] = useState(false)
+  const run = async () => { if (!preview) return toast.error('Please choose an image first'); setLoading(true); try { const img = await loadImg(preview); const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const ctx = c.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0); const ext = format === 'image/png' ? 'png' : format === 'image/jpeg' ? 'jpg' : 'webp'; const blob = await new Promise<Blob | null>((r) => c.toBlob(r, format, quality / 100)); if (!blob) throw new Error('Failed'); setOut({ url: URL.createObjectURL(blob), blob, name: `converted.${ext}`, info: `Converted to ${ext.toUpperCase()} - Size: ${formatKB(blob.size)} - ${img.naturalWidth}x${img.naturalHeight}px` }); toast.success('Converted!') } catch { toast.error('Conversion failed') } finally { setLoading(false) } }
+  return (<Card emoji="🔄" title="Image Converter" sub="JPG, PNG, WEBP - Convert any image to any format"><Picker preview={preview} fileName={file?.name} onPick={pick} /><ChoiceGroup label="Convert To" value={format} onChange={setFormat} options={[{ value: 'image/png', label: 'PNG - High Quality' }, { value: 'image/jpeg', label: 'JPG - Small Size' }, { value: 'image/webp', label: 'WEBP - For Website' }]} /><SliderField label={`Quality: ${quality}%`} value={quality} onChange={setQuality} min={10} max={100} /><div className="rounded-2xl bg-blue-50 p-4 text-sm leading-relaxed text-blue-900"><strong>Which format to choose?</strong><br />• <strong>PNG</strong> = Best for logos, transparent images<br />• <strong>JPG</strong> = Best for photos, smallest size<br />• <strong>WEBP</strong> = Best for website, fast loading</div><SubmitButton loading={loading} onClick={run}><Sparkles /> Convert Now</SubmitButton>{out && <ResultPanel><img src={out.url} alt="converted" className="mx-auto max-h-64 rounded-2xl object-contain shadow-md" /><p className="text-center text-sm font-semibold text-violet-700">{out.info}</p><DownloadButton onClick={() => downloadBlob(out.blob, out.name)} label="Download Converted Image" /></ResultPanel>}</Card>)
 }
 
 export function BackgroundRemover() {
-  const [original, setOriginal] = useState<string | null>(null)
-  const [result, setResult] = useState<Blob | null>(null)
-  const [resultUrl, setResultUrl] = useState<string | null>(null)
-  const [status, setStatus] = useState<string | null>(null)
-
-const downscaleImage = (file: File, maxSize = 1024): Promise<Blob> => { return new Promise((resolve, reject) => { const img = new Image(); const url = URL.createObjectURL(file); img.onload = () => { URL.revokeObjectURL(url); let { width, height } = img; if (width <= maxSize && height <= maxSize) { resolve(file); return } const scale = Math.min(maxSize / width, maxSize / height); width = Math.round(width * scale); height = Math.round(height * scale); const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; const ctx = canvas.getContext('2d'); if (!ctx) return reject(new Error('Canvas fail')); ctx.drawImage(img, 0, 0, width, height); canvas.toBlob((b) => { if (b) resolve(b); else reject(new Error('Compress fail')) }, 'image/png', 0.9) }; img.onerror = () => reject(new Error('Load fail')); img.src = url }) }
-
-  const process = async (file: File) => {
-    setOriginal(URL.createObjectURL(file))
-    setResult(null)
-    setResultUrl(null)
-    setStatus('Removing background... Please wait 5-10 seconds...')
-    try {
-      const { removeBackground } = await import('@imgly/background-removal')
-      const ready = await downscaleImage(file, 1024)
-      const resized = ready; // Single resize only
-    const blob = await (async () => {
-      // TERMUX FIX - Free server - remove background without key, without model download
-      const form = new FormData();
-      form.append('image', resized);
-      try {
-        const res = await fetch('https://briaai-bria-rmbg-1-4.hf.space/gradio_api/call/predict', {
-          method: 'POST',
-          body: JSON.stringify({ data: [await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(resized); })] }),
-          headers: { 'Content-Type': 'application/json' }
-        });
-        const j = await res.json();
-        // If server does not respond, try fallback method
-        if(!j.event_id) throw new Error('server busy');
-        let j2:any=null;
-        for(let i=0;i<30;i++){
-          await new Promise(r=>setTimeout(r,1500));
-          const res2 = await fetch(`https://briaai-bria-rmbg-1-4.hf.space/gradio_api/call/predict/${j.event_id}`);
-          j2 = await res2.json();
-          if(j2.data && j2.data[0]) break;
-          if(j2.status==='COMPLETE') break;
-        }
-        if(!j2) throw new Error('server timeout');
-        const imgUrl = j2.data?.[0]?.url || j2.data?.[0];
-        if(imgUrl){
-          const imgRes = await fetch(imgUrl);
-          return await imgRes.blob();
-        }
-        throw new Error('no image');
-      } catch(e) {
-        const fallbackBlob = await removeBackground(resized, { model: 'isnet_quint8', publicPath: 'https://staticimgly.com/@imgly/background-removal-data/', progress: (key: string, current: number, total: number) => { if (key.startsWith('fetch')) setStatus('Loading AI model...'); else setStatus('Removing background...'); } });
-        return fallbackBlob;
-      }
-    })();
-    setResult(blob);
-    setResultUrl(URL.createObjectURL(blob));
-    setStatus(null);
-  } catch (e) {
-    console.error('[bg-remover]', e);
-    setStatus(null);
-    toast.error('Connection is slow or image is too large. Please refresh and try again.');
-  }
-  }
-
-  return (
-    <div className="flex flex-col gap-6">
-      <ImageDrop onFile={process} label="Upload a photo" />
-      <p className="text-sm text-muted-foreground">Runs 100% in your browser. Your photo is never uploaded.</p>
-      {original && (
-        <ResultPanel>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <figure className="flex flex-col gap-2">
-              <img src={original} alt="Original upload" className="w-full rounded-xl" />
-              <figcaption className="text-sm text-muted-foreground">Original</figcaption>
-            </figure>
-            <figure className="flex flex-col gap-2">
-              <div className={`flex aspect-square items-center justify-center overflow-hidden rounded-xl ${checker}`}>
-                {resultUrl ? (
-                  <img src={resultUrl} alt="Photo with background removed" className="max-h-full w-full object-contain" />
-                ) : (
-                  <span className="flex items-center gap-2 p-4 text-center text-sm">
-                    <Loader2 className="size-4 animate-spin" aria-hidden="true" /> {status}
-                  </span>
-                )}
-              </div>
-              <figcaption className="text-sm text-muted-foreground">Background removed</figcaption>
-            </figure>
-          </div>
-          <DownloadButton disabled={!result} onClick={() => result && downloadBlob(result, 'no-background.png')} label="Download PNG" />
-        </ResultPanel>
-      )}
-    </div>
-  )
+  const { preview, pick } = useImage()
+  return (<Card emoji="✂️" title="Background Remover" sub="Remove photo background with AI - Free"><Picker preview={preview} onPick={pick} /><div className="rounded-2xl bg-amber-50 p-4 text-sm leading-relaxed text-amber-800">💡 <strong>How to use:</strong><br />1. Click below to open remove.bg (100% Free)<br />2. Upload your photo there<br />3. Download with transparent background<br />4. Come back here to compress or resize it</div><a href="https://www.remove.bg" target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 font-bold text-white shadow-lg active:scale-[0.98]"><Upload /> Open remove.bg - Free Background Remover</a><p className="text-center text-xs text-muted-foreground">We will add built-in AI background remover soon. Stay tuned!</p></Card>)
 }
 
-export function PhotoEnhancer() {
-  const [img, setImg] = useState<HTMLImageElement | null>(null)
-  const [src, setSrc] = useState<string | null>(null)
-  const [brightness, setBrightness] = useState(110)
-  const [contrast, setContrast] = useState(115)
-  const [sharpness, setSharpness] = useState(40)
-  const [split, setSplit] = useState(50)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!img || !canvas) return
-    const scale = Math.min(1, 1600 / Math.max(img.width, img.height))
-    const w = Math.round(img.width * scale)
-    const h = Math.round(img.height * scale)
-    canvas.width = w
-    canvas.height = h
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-    ctx.filter = `brightness(${brightness}%) contrast(${contrast}%)`
-    ctx.drawImage(img, 0, 0, w, h)
-    ctx.filter = 'none'
-    const amount = sharpness / 100
-    if (amount > 0) {
-      const data = ctx.getImageData(0, 0, w, h)
-      const src = new Uint8ClampedArray(data.data)
-      const d = data.data
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const i = (y * w + x) * 4
-          for (let c = 0; c < 3; c++) {
-            const lap = 4 * src[i + c] - src[i - 4 + c] - src[i + 4 + c] - src[i - w * 4 + c] - src[i + w * 4 + c]
-            d[i + c] = src[i + c] + lap * amount
-          }
-        }
-      }
-      ctx.putImageData(data, 0, 0)
-    }
-  }, [img, brightness, contrast, sharpness])
-
-  const sliders = [
-    { id: 'brightness', label: 'Brightness', value: brightness, set: setBrightness, min: 50, max: 160 },
-    { id: 'contrast', label: 'Contrast', value: contrast, set: setContrast, min: 50, max: 180 },
-    { id: 'sharpness', label: 'Sharpness', value: sharpness, set: setSharpness, min: 0, max: 100 },
-  ]
-
-  return (
-    <div className="flex flex-col gap-6">
-      <ImageDrop
-        onFile={async (f) => {
-          const url = URL.createObjectURL(f)
-          setSrc(url)
-          setImg(await loadImage(url))
-        }}
-        label="Upload a blurry or dark photo"
-      />
-      {img && src && (
-        <ResultPanel>
-          <div className="grid gap-5 sm:grid-cols-3">
-            {sliders.map((s) => (
-              <div key={s.id} className="flex flex-col gap-3">
-                <Label htmlFor={s.id} className="flex justify-between">
-                  {s.label} <span className="tabular-nums text-muted-foreground">{s.value}</span>
-                </Label>
-                <Slider id={s.id} min={s.min} max={s.max} value={[s.value]} onValueChange={(v) => s.set(Array.isArray(v) ? v[0] : v)} aria-label={s.label} />
-              </div>
-            ))}
-          </div>
-          <div className="relative overflow-hidden rounded-xl select-none">
-            <canvas ref={canvasRef} className="block h-auto w-full" aria-label="Enhanced photo" role="img" />
-            <img
-              src={src}
-              alt="Original photo"
-              className="absolute inset-0 h-full w-full object-cover"
-              style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
-            />
-            <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-primary-foreground shadow" style={{ left: `${split}%` }} />
-            <span className="absolute start-2 top-2 rounded-md bg-foreground/70 px-2 py-1 text-xs text-background">Before</span>
-            <span className="absolute end-2 top-2 rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground">After</span>
-          </div>
-          <div className="flex flex-col gap-3">
-            <Label htmlFor="split">Before / After</Label>
-            <Slider id="split" min={0} max={100} value={[split]} onValueChange={(v) => setSplit(Array.isArray(v) ? v[0] : v)} aria-label="Before after comparison" />
-          </div>
-          <DownloadButton onClick={() => downloadCanvas(canvasRef.current, 'enhanced-photo.jpg', 'image/jpeg')} label="Download enhanced photo" />
-        </ResultPanel>
-      )}
-    </div>
-  )
-}
-
-export function ImageCompressor() {
-  const [file, setFile] = useState<File | null>(null)
-  const [quality, setQuality] = useState(70)
-  const [maxWidth, setMaxWidth] = useState(1920)
-  const [out, setOut] = useState<{ blob: Blob; url: string } | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const compress = async () => {
-    if (!file) return
-    setBusy(true)
-    const img = await loadImage(URL.createObjectURL(file))
-    const scale = Math.min(1, maxWidth / img.width)
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(img.width * scale)
-    canvas.height = Math.round(img.height * scale)
-    const ctx = canvas.getContext('2d')!
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    canvas.toBlob(
-      (blob) => {
-        if (blob) setOut({ blob, url: URL.createObjectURL(blob) })
-        setBusy(false)
-      },
-      'image/jpeg',
-      quality / 100,
-    )
-  }
-
-  useEffect(() => {
-    compress()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, quality, maxWidth])
-
-  return (
-    <div className="flex flex-col gap-6">
-      <ImageDrop onFile={setFile} label="Upload an image to compress" />
-      {file && (
-        <ResultPanel>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="flex flex-col gap-3">
-              <Label htmlFor="quality" className="flex justify-between">Quality <span className="tabular-nums text-muted-foreground">{quality}%</span></Label>
-              <Slider id="quality" min={10} max={95} value={[quality]} onValueChange={(v) => setQuality(Array.isArray(v) ? v[0] : v)} aria-label="Quality" />
-            </div>
-            <div className="flex flex-col gap-3">
-              <Label htmlFor="maxw" className="flex justify-between">Max width <span className="tabular-nums text-muted-foreground">{maxWidth}px</span></Label>
-              <Slider id="maxw" min={480} max={3840} step={80} value={[maxWidth]} onValueChange={(v) => setMaxWidth(Array.isArray(v) ? v[0] : v)} aria-label="Max width" />
-            </div>
-          </div>
-          {out && (
-            <>
-              <img src={out.url} alt="Compressed preview" className="max-h-80 w-full rounded-xl object-contain" />
-              <p className="text-sm">
-                <span className="text-muted-foreground">Original:</span> <strong>{formatBytes(file.size)}</strong> ·{' '}
-                <span className="text-muted-foreground">Compressed:</span> <strong>{formatBytes(out.blob.size)}</strong> ·{' '}
-                <span className="font-semibold text-primary">{Math.max(0, Math.round((1 - out.blob.size / file.size) * 100))}% smaller</span>
-              </p>
-            </>
-          )}
-          <DownloadButton disabled={!out || busy} onClick={() => out && downloadBlob(out.blob, `compressed-${file.name.replace(/\.\w+$/, '')}.jpg`)} />
-        </ResultPanel>
-      )}
-    </div>
-  )
+export function ImageEditor() {
+  const { preview, out, setOut, pick } = useImage()
+  const [brightness, setBrightness] = useState(100); const [contrast, setContrast] = useState(100); const [saturate, setSaturate] = useState(100); const [grayscale, setGrayscale] = useState(0); const [rotate, setRotate] = useState(0); const [flipH, setFlipH] = useState(false); const [flipV, setFlipV] = useState(false); const [loading, setLoading] = useState(false)
+  const run = async () => { if (!preview) return toast.error('Please choose an image first'); setLoading(true); try { const img = await loadImg(preview); const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const ctx = c.getContext('2d')!; ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%) grayscale(${grayscale}%)`; ctx.translate(c.width / 2, c.height / 2); ctx.rotate((rotate * Math.PI) / 180); ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1); ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2); const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png')); if (!blob) throw new Error('Failed'); setOut({ url: URL.createObjectURL(blob), blob, name: 'edited.png', info: `Edited - Brightness ${brightness}% - Contrast ${contrast}%` }); toast.success('Edited!') } catch { toast.error('Edit failed') } finally { setLoading(false) } }
+  return (<Card emoji="🎨" title="Image Editor" sub="Brightness, Contrast, Filters, Rotate, Flip - All in one"><Picker preview={preview} onPick={pick} /><SliderField label={`Brightness: ${brightness}%`} value={brightness} onChange={setBrightness} min={0} max={200} /><SliderField label={`Contrast: ${contrast}%`} value={contrast} onChange={setContrast} min={0} max={200} /><SliderField label={`Saturation: ${saturate}%`} value={saturate} onChange={setSaturate} min={0} max={200} /><SliderField label={`Black & White: ${grayscale}%`} value={grayscale} onChange={setGrayscale} min={0} max={100} /><SliderField label={`Rotate: ${rotate}°`} value={rotate} onChange={setRotate} min={-180} max={180} /><div className="flex flex-wrap gap-2"><button type="button" onClick={() => setFlipH(!flipH)} className={`rounded-full border-2 px-4 py-2 text-sm font-semibold active:scale-95 ${flipH ? 'border-violet-600 bg-violet-600 text-white' : 'bg-white'}`}><FlipHorizontal className="inline size-4" /> Flip Horizontal</button><button type="button" onClick={() => setFlipV(!flipV)} className={`rounded-full border-2 px-4 py-2 text-sm font-semibold active:scale-95 ${flipV ? 'border-violet-600 bg-violet-600 text-white' : 'bg-white'}`}><FlipVertical className="inline size-4" /> Flip Vertical</button><button type="button" onClick={() => { setBrightness(100); setContrast(100); setSaturate(100); setGrayscale(0); setRotate(0); setFlipH(false); setFlipV(false) }} className="rounded-full border-2 px-4 py-2 text-sm font-semibold bg-white active:scale-95">Reset All</button></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => { setBrightness(110); setContrast(110); setSaturate(130); setGrayscale(0) }} className="rounded-full bg-amber-100 px-4 py-2 text-sm font-bold active:scale-95">☀️ Sunny Filter</button><button type="button" onClick={() => { setBrightness(100); setContrast(120); setSaturate(80); setGrayscale(0) }} className="rounded-full bg-slate-200 px-4 py-2 text-sm font-bold active:scale-95">🌙 Moody Filter</button><button type="button" onClick={() => { setGrayscale(100); setContrast(110) }} className="rounded-full bg-zinc-300 px-4 py-2 text-sm font-bold active:scale-95">⬛ Black & White</button><button type="button" onClick={() => { setBrightness(105); setContrast(105); setSaturate(150) }} className="rounded-full bg-pink-100 px-4 py-2 text-sm font-bold active:scale-95">🌸 Pink Filter</button></div><SubmitButton loading={loading} onClick={run}><Sparkles /> Apply & Download</SubmitButton>{out && <ResultPanel><img src={out.url} alt="edited" className="mx-auto max-h-64 rounded-2xl object-contain shadow-md" /><p className="text-center text-sm font-semibold text-violet-700">{out.info}</p><DownloadButton onClick={() => downloadBlob(out.blob, out.name)} label="Download Edited Image" /></ResultPanel>}</Card>)
 }

@@ -1,3 +1,21 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 'use client'
 
 import { useState } from 'react'
@@ -36,216 +54,14 @@ export function downloadCanvas(canvas: HTMLCanvasElement | null, filename: strin
   canvas.toBlob((blob) => blob && downloadBlob(blob, filename), type, 0.95)
 }
 
-export function CopyButton({ text, label = 'Copy', className }: { text: string; label?: string; className?: string }) {
-  const [copied, setCopied] = useState(false)
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="lg"
-      className={cn('h-10 px-4', className)}
-      disabled={!text}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text)
-          setCopied(true)
-          toast.success('Copied to clipboard')
-          setTimeout(() => setCopied(false), 1500)
-        } catch {
-          toast.error('Could not copy. Please select the text and copy manually.')
-        }
-      }}
-    >
-      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-      {copied ? 'Copied' : label}
-    </Button>
-  )
+export async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? 'Failed')
+  return res.json()
 }
 
-export function DownloadButton({
-  onClick,
-  label = 'Download',
-  disabled,
-  className,
-}: {
-  onClick: () => void
-  label?: string
-  disabled?: boolean
-  className?: string
-}) {
-  return (
-    <Button type="button" size="lg" className={cn('h-10 px-4', className)} disabled={disabled} onClick={onClick}>
-      <Download aria-hidden="true" />
-      {label}
-    </Button>
-  )
-}
-
-export function SubmitButton({ loading, children, disabled }: { loading?: boolean; children: React.ReactNode; disabled?: boolean }) {
-  return (
-    <Button type="submit" size="lg" className="h-11 w-full px-6 text-base sm:w-auto" disabled={loading || disabled}>
-      {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-      {children}
-    </Button>
-  )
-}
-
-export function Field({
-  id,
-  label,
-  className,
-  ...props
-}: { id: string; label: string; className?: string } & React.ComponentProps<typeof Input>) {
-  return (
-    <div className={cn('flex flex-col gap-2', className)}>
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} className="h-11 text-base md:text-sm" {...props} />
-    </div>
-  )
-}
-
-export function AreaField({
-  id,
-  label,
-  className,
-  ...props
-}: { id: string; label: string; className?: string } & React.ComponentProps<typeof Textarea>) {
-  return (
-    <div className={cn('flex flex-col gap-2', className)}>
-      <Label htmlFor={id}>{label}</Label>
-      <Textarea id={id} className="min-h-28 text-base md:text-sm" {...props} />
-    </div>
-  )
-}
-
-export function SelectField({
-  id,
-  label,
-  value,
-  onChange,
-  options,
-  className,
-}: {
-  id: string
-  label: string
-  value: string
-  onChange: (v: string) => void
-  options: readonly string[] | { value: string; label: string }[]
-  className?: string
-}) {
-  return (
-    <div className={cn('flex flex-col gap-2', className)}>
-      <Label htmlFor={id}>{label}</Label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
-      >
-        {options.map((o) => {
-          const opt = typeof o === 'string' ? { value: o, label: o } : o
-          return (
-            <option key={opt.value} value={opt.value} className="bg-popover text-popover-foreground">
-              {opt.label}
-            </option>
-          )
-        })}
-      </select>
-    </div>
-  )
-}
-
-export function ChoiceGroup<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string
-  value: T
-  onChange: (v: T) => void
-  options: readonly T[]
-}) {
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-medium">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <button
-            key={o}
-            type="button"
-            aria-pressed={value === o}
-            onClick={() => onChange(o)}
-            className={cn(
-              'rounded-full border px-4 py-2 text-sm font-medium transition-colors',
-              value === o ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-secondary',
-            )}
-          >
-            {o}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
-
-export function ResultPanel({ children, className, title = 'Result' }: { children: React.ReactNode; className?: string; title?: string }) {
-  return (
-    <section aria-live="polite" aria-label={title} className={cn('flex flex-col gap-4 rounded-2xl border bg-secondary/50 p-5', className)}>
-      {children}
-    </section>
-  )
-}
-
-export function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
-  return (
-    <div className={cn('flex flex-col gap-1 rounded-xl border bg-card p-4', highlight && 'border-primary/40')}>
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className={cn('font-heading text-2xl font-extrabold tabular-nums', highlight && 'text-primary')}>{value}</span>
-    </div>
-  )
-}
-
-export function ImageDrop({ onFile, accept = 'image/*', label = 'Upload a photo', multiple = false, onFiles }: {
-  onFile?: (f: File) => void
-  onFiles?: (f: File[]) => void
-  accept?: string
-  label?: string
-  multiple?: boolean
-}) {
-  const [dragging, setDragging] = useState(false)
-  const handle = (list: FileList | null) => {
-    if (!list || list.length === 0) return
-    const files = Array.from(list)
-    onFiles?.(files)
-    onFile?.(files[0])
-  }
-  return (
-    <label
-      onDragOver={(e) => {
-        e.preventDefault()
-        setDragging(true)
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault()
-        setDragging(false)
-        handle(e.dataTransfer.files)
-      }}
-      className={cn(
-        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-8 text-center transition-colors focus-within:ring-3 focus-within:ring-ring/50 hover:bg-secondary',
-        dragging && 'border-primary bg-accent',
-      )}
-    >
-      <span className="font-semibold">{label}</span>
-      <span className="text-sm text-muted-foreground">Tap to choose or drag and drop</span>
-      <input type="file" accept={accept} multiple={multiple} className="sr-only" onChange={(e) => handle(e.target.files)} />
-    </label>
-  )
-}
-
-export function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
+export function loadImage(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.onload = () => resolve(img)
@@ -254,26 +70,142 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-export async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  if (!res.ok) {
-    const data = await res.json().catch(() => null)
-    throw new Error(data?.error ?? 'Something went wrong. Please try again.')
-  }
-  return res.json()
-}
-
-export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
-  const words = text.split(/\s+/).filter(Boolean)
+export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: number) {
+  const words = text.split(' ')
   const lines: string[] = []
   let line = ''
   for (const w of words) {
-    const test = line ? `${line} ${w}` : w
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line)
-      line = w
-    } else line = test
+    const test = line ? line + ' ' + w : w
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w }
+    else line = test
   }
   if (line) lines.push(line)
   return lines
+}
+
+export function CopyButton({ text, label = 'Copy', className }: { text: string; label?: string; className?: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <Button type="button" variant="outline" size="lg" className={cn('h-11 rounded-full border-2 bg-white/80 font-semibold shadow-sm backdrop-blur transition-all duration-200 hover:-translate-y-[1px] hover:border-violet-300 hover:shadow-md active:translate-y-0 active:scale-95', copied && 'border-green-500 bg-green-50 text-green-700 shadow-green-100', className)} disabled={!text}
+      onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); toast.success('Copied! ✅'); setTimeout(() => setCopied(false), 2000) } catch { toast.error('Copy failed') } }}>
+      {copied ? <Check className="text-green-600" /> : <Copy />} {copied ? 'Copied!' : label}
+    </Button>
+  )
+}
+
+export function DownloadButton({ onClick, label = 'Download', className, disabled }: { onClick: () => void; label?: string; className?: string; disabled?: boolean }) {
+  return (
+    <Button type="button" size="lg" className={cn('h-11 rounded-full bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 font-semibold text-white shadow-[0_10px_25px_rgba(139,92,246,0.35)] transition-all duration-200 hover:-translate-y-[1px] hover:shadow-[0_15px_30px_rgba(139,92,246,0.45)] active:translate-y-0 active:scale-95', className)} onClick={onClick} disabled={disabled}>
+      <Download /> {label}
+    </Button>
+  )
+}
+
+export function SubmitButton({ children, loading, className }: { children: React.ReactNode; loading?: boolean; className?: string }) {
+  return (
+    <Button type="submit" size="lg" className={cn('h-12 w-full rounded-full bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 text-base font-bold text-white shadow-[0_10px_25px_rgba(139,92,246,0.35)] transition-all duration-200 hover:-translate-y-[1px] hover:shadow-[0_15px_30px_rgba(139,92,246,0.45)] active:translate-y-0 active:scale-[0.98] sm:w-auto sm:px-10', className)} disabled={loading}>
+      {loading && <Loader2 className="animate-spin" />} {loading ? 'Please wait...' : children}
+    </Button>
+  )
+}
+
+export function ResultPanel({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn('animate-in fade-in slide-in-from-bottom-2 rounded-[28px] border border-white bg-white/80 p-4 shadow-[0_20px_50px_rgba(139,92,246,0.10)] backdrop-blur sm:p-6', className)}>{children}</div>
+}
+
+export function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+  return (
+    <div className="py-1">
+      <p className="text-sm font-medium text-slate-500">{label}</p>
+      <p className={cn('text-2xl font-extrabold tracking-tight sm:text-[32px] sm:leading-[1.1]', highlight && 'bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 bg-clip-text text-transparent')}>{value}</p>
+    </div>
+  )
+}
+
+export function Field({ id, label, className, ...props }: { id: string; label: string; className?: string } & React.ComponentProps<typeof Input>) {
+  return (
+    <div className={cn('flex flex-col gap-2', className)}>
+      <Label htmlFor={id} className="font-semibold text-slate-700">{label}</Label>
+      <Input id={id} className="h-12 rounded-2xl border-2 border-slate-200 bg-white shadow-sm transition-all placeholder:text-slate-400 focus-visible:border-violet-500 focus-visible:ring-4 focus-visible:ring-violet-100" {...props} />
+    </div>
+  )
+}
+
+export function AreaField({ id, label, className, ...props }: { id: string; label: string; className?: string } & React.ComponentProps<typeof Textarea>) {
+  return (
+    <div className={cn('flex flex-col gap-2', className)}>
+      <Label htmlFor={id} className="font-semibold text-slate-700">{label}</Label>
+      <Textarea id={id} className="min-h-[120px] rounded-2xl border-2 border-slate-200 bg-white shadow-sm transition-all placeholder:text-slate-400 focus-visible:border-violet-500 focus-visible:ring-4 focus-visible:ring-violet-100" {...props} />
+    </div>
+  )
+}
+
+export function SelectField({ id, label, value, onChange, options, className }: { id: string; label: string; value: string; onChange: (v: string) => void; options: readonly string[] | { value: string; label: string }[]; className?: string }) {
+  return (
+    <div className={cn('flex flex-col gap-2', className)}>
+      <Label htmlFor={id} className="font-semibold text-slate-700">{label}</Label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="flex h-12 w-full rounded-2xl border-2 border-slate-200 bg-white px-3 text-sm font-medium shadow-sm outline-none transition-all focus:border-violet-500 focus:ring-4 focus:ring-violet-100">
+        {options.map((o) => typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </div>
+  )
+}
+
+export function ChoiceGroup({ label, value, onChange, options, className }: { label: string; value: string; onChange: (v: string) => void; options: readonly string[]; className?: string }) {
+  return (
+    <div className={cn('flex flex-col gap-2', className)}>
+      <span className="text-sm font-semibold text-slate-700">{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <button key={o} type="button" onClick={() => onChange(o)} aria-pressed={value === o} className={cn('rounded-full border-2 px-4 py-2 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-[1px] hover:shadow-md active:translate-y-0 active:scale-95', value === o ? 'border-transparent bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-[0_8px_20px_rgba(139,92,246,0.35)]' : 'border-slate-200 bg-white hover:border-violet-300')}>
+            {o}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function ImageDrop({ accept, onFile, label }: { accept?: string; onFile: (f: File) => void; label: string }) {
+  return (
+    <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[28px] border-2 border-dashed border-violet-300 bg-gradient-to-b from-violet-50/80 to-white p-8 text-center shadow-sm transition-all hover:border-violet-500 hover:shadow-[0_15px_30px_rgba(139,92,246,0.12)] active:scale-[0.99]">
+      <span className="flex size-14 items-center justify-center rounded-2xl bg-violet-100 text-2xl">📁</span>
+      <span className="font-semibold">{label}</span>
+      <span className="text-sm text-slate-500">Tap to choose file</span>
+      <input type="file" accept={accept} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f) }} />
+    </label>
+  )
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export function SliderField({ label, value, min, max, step = 1, onChange, suffix = "" }: any) {
+  return (
+    <div className="w-full">
+      <div className="flex justify-between text-sm mb-1">
+        <span>{label}</span>
+        <span className="font-semibold">{value}{suffix}</span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-violet-600"
+      />
+    </div>
+  );
 }

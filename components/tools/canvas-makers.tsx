@@ -1,346 +1,79 @@
 'use client'
-
 import { useEffect, useRef, useState } from 'react'
-import { ChoiceGroup, DownloadButton, Field, ResultPanel, downloadCanvas, wrapText } from '@/components/tools/shared'
+import { Download, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
+import { ChoiceGroup, DownloadButton, ResultPanel, SelectField, SliderField, SubmitButton, downloadBlob } from '@/components/tools/shared'
 
+function Card({ emoji, title, sub, children }: { emoji: string; title: string; sub: string; children: React.ReactNode }) {
+  return (<div className="flex flex-col gap-6"><div className="flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-2xl shadow-lg shadow-violet-200">{emoji}</span><div><h2 className="text-lg font-extrabold">{title}</h2><p className="text-sm text-muted-foreground">{sub}</p></div></div>{children}</div>)
+}
 const HEADING = '"Bricolage Grotesque", "Arial Black", sans-serif'
 const BODY = '"Plus Jakarta Sans", Arial, sans-serif'
-const SERIF = 'Georgia, "Times New Roman", serif'
-
-function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, deps: unknown[], w: number, h: number) {
+function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, w: number, h: number, deps: unknown[]) {
   const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = ref.current
-    if (!canvas) return
-    canvas.width = w
-    canvas.height = h
-    const ctx = canvas.getContext('2d')!
-    const run = () => {
-      ctx.clearRect(0, 0, w, h)
-      draw(ctx, w, h)
-    }
-    run()
-    document.fonts?.ready.then(run)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
+  useEffect(() => { const canvas = ref.current; if (!canvas) return; canvas.width = w; canvas.height = h; const ctx = canvas.getContext('2d')!; const run = () => { ctx.clearRect(0, 0, w, h); draw(ctx, w, h) }; run(); document.fonts?.ready.then(run) }, [w, h, ...deps])
   return ref
 }
-
-function Preview({ canvasRef, label, filename, ratio }: { canvasRef: React.RefObject<HTMLCanvasElement | null>; label: string; filename: string; ratio: string }) {
-  return (
-    <ResultPanel>
-      <canvas ref={canvasRef} role="img" aria-label={label} className="h-auto w-full rounded-xl shadow-md" style={{ aspectRatio: ratio }} />
-      <DownloadButton onClick={() => downloadCanvas(canvasRef.current, filename)} label="Download PNG" />
-    </ResultPanel>
-  )
+function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, lineH: number, maxLines = 4) {
+  const words = text.split(' '); let line = ''; let lines: string[] = []
+  for (const word of words) { const test = line ? line + ' ' + word : word; if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = word } else line = test; if (lines.length >= maxLines) break }
+  if (lines.length < maxLines && line) lines.push(line)
+  lines.slice(0, maxLines).forEach((l, i) => ctx.fillText(l, x, y + i * lineH))
+  return lines.length
 }
-
-function fitText(ctx: CanvasRenderingContext2D, text: string, font: (size: number) => string, maxW: number, maxH: number, start: number, lineH = 1.1) {
-  let size = start
-  let lines: string[] = []
-  while (size > 16) {
-    ctx.font = font(size)
-    lines = wrapText(ctx, text, maxW)
-    if (lines.length * size * lineH <= maxH && lines.every((l) => ctx.measureText(l).width <= maxW)) break
-    size -= 4
-  }
-  return { size, lines }
-}
-
-const thumbStyles = {
-  Bold: { bg: ['#ff1f3d', '#ff8a00'], text: '#ffffff', stroke: '#000000', accent: '#ffe600' },
-  Gaming: { bg: ['#0f0c29', '#7b2ff7'], text: '#39ff14', stroke: '#000000', accent: '#ff00d4' },
-  Clean: { bg: ['#ffffff', '#dbe4ff'], text: '#1a1d2e', stroke: '#ffffff', accent: '#3b5bdb' },
-  Money: { bg: ['#064e3b', '#10b981'], text: '#fff700', stroke: '#000000', accent: '#ffffff' },
-} as const
+function downloadCanvas(ref: React.RefObject<HTMLCanvasElement | null>, name: string) { const c = ref.current; if (!c) return; c.toBlob((b) => { if (b) { downloadBlob(b, name); toast.success('Downloaded!') } }) }
 
 export function YoutubeThumbnailMaker() {
-  const [title, setTitle] = useState('I Tried This For 30 Days')
-  const [tag, setTag] = useState('SHOCKING!')
-  const [style, setStyle] = useState<keyof typeof thumbStyles>('Bold')
-  const ref = useCanvas(
-    (ctx, w, h) => {
-      const s = thumbStyles[style]
-      const g = ctx.createLinearGradient(0, 0, w, h)
-      g.addColorStop(0, s.bg[0])
-      g.addColorStop(1, s.bg[1])
-      ctx.fillStyle = g
-      ctx.fillRect(0, 0, w, h)
-      ctx.globalAlpha = 0.12
-      ctx.fillStyle = s.accent
-      for (let i = -h; i < w; i += 90) {
-        ctx.beginPath()
-        ctx.moveTo(i, 0)
-        ctx.lineTo(i + 40, 0)
-        ctx.lineTo(i + 40 + h, h)
-        ctx.lineTo(i + h, h)
-        ctx.fill()
-      }
-      ctx.globalAlpha = 1
-      const { size, lines } = fitText(ctx, title.toUpperCase(), (n) => `800 ${n}px ${HEADING}`, w - 140, h - 260, 150)
-      ctx.textBaseline = 'top'
-      ctx.lineJoin = 'round'
-      const top = (h - lines.length * size * 1.05) / 2 + 30
-      lines.forEach((line, i) => {
-        const y = top + i * size * 1.05
-        ctx.lineWidth = size / 6
-        ctx.strokeStyle = s.stroke
-        ctx.strokeText(line, 70, y)
-        ctx.fillStyle = i === lines.length - 1 ? s.accent : s.text
-        ctx.fillText(line, 70, y)
-      })
-      if (tag) {
-        ctx.font = `800 52px ${HEADING}`
-        const tw = ctx.measureText(tag.toUpperCase()).width + 48
-        ctx.save()
-        ctx.translate(70, 60)
-        ctx.rotate(-0.04)
-        ctx.fillStyle = s.accent
-        ctx.fillRect(0, 0, tw, 76)
-        ctx.fillStyle = style === 'Clean' ? '#ffffff' : '#000000'
-        ctx.fillText(tag.toUpperCase(), 24, 12)
-        ctx.restore()
-      }
-    },
-    [title, tag, style],
-    1280,
-    720,
-  )
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="title" label="Video title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
-        <Field id="tag" label="Badge text (optional)" value={tag} onChange={(e) => setTag(e.target.value)} maxLength={20} />
-      </div>
-      <ChoiceGroup label="Style" value={style} onChange={setStyle} options={Object.keys(thumbStyles) as (keyof typeof thumbStyles)[]} />
-      <Preview canvasRef={ref} label={`YouTube thumbnail: ${title}`} filename="youtube-thumbnail.png" ratio="16 / 9" />
-    </div>
-  )
+  const [title, setTitle] = useState('I TRIED THIS FOR 30 DAYS!')
+  const [subtitle, setSubtitle] = useState('You will not believe what happened')
+  const [theme, setTheme] = useState('red')
+  const [style, setStyle] = useState('bold')
+  const themes: Record<string, [string, string, string]> = { red: ['#ef4444', '#7f1d1d', '#ffffff'], violet: ['#7c3aed', '#312e81', '#ffffff'], blue: ['#2563eb', '#1e3a8a', '#ffffff'], green: ['#16a34a', '#14532d', '#ffffff'], orange: ['#f97316', '#7c2d12', '#ffffff'], pink: ['#ec4899', '#831843', '#ffffff'], black: ['#111827', '#000000', '#facc15'] }
+  const [c1, c2] = themes[theme]
+  const ref = useCanvas((ctx, w, h) => { const grad = ctx.createLinearGradient(0, 0, w, h); grad.addColorStop(0, c1); grad.addColorStop(1, c2); ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(w - 80, 60, 180, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(60, h - 40, 120, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#facc15'; ctx.font = `900 42px ${HEADING}`; ctx.fillText('▶  WATCH NOW', 60, 80); ctx.fillStyle = '#ffffff'; ctx.font = `900 ${style === 'bold' ? 88 : 68}px ${HEADING}`; wrapText(ctx, title, 60, 240, w - 120, 95, 3); ctx.font = `600 36px ${BODY}`; ctx.fillStyle = 'rgba(255,255,255,0.9)'; wrapText(ctx, subtitle, 60, h - 110, w - 120, 44, 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(60, h - 50, 220, 8) }, 1280, 720, [title, subtitle, theme, style])
+  return (<Card emoji="▶️" title="YouTube Thumbnail Maker" sub="Viral thumbnails in 10 seconds - No Photoshop needed"><div className="grid gap-3"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Main Title - e.g. I TRIED THIS FOR 30 DAYS" className="h-12 rounded-2xl border-2 px-4 font-bold outline-none focus:border-violet-500" /><input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="Subtitle - e.g. You will not believe..." className="h-12 rounded-2xl border-2 px-4 outline-none focus:border-violet-500" /></div><ChoiceGroup label="Theme Colour" value={theme} onChange={setTheme} options={[{ value: 'red', label: '🔴 Red - Viral' }, { value: 'violet', label: '🟣 Violet' }, { value: 'blue', label: '🔵 Blue' }, { value: 'green', label: '🟢 Green' }, { value: 'orange', label: '🟠 Orange' }, { value: 'pink', label: '🩷 Pink' }, { value: 'black', label: '⚫ Black + Yellow' }]} /><ChoiceGroup label="Title Style" value={style} onChange={setStyle} options={[{ value: 'bold', label: 'BOLD - Big' }, { value: 'normal', label: 'Normal' }]} /><div className="overflow-hidden rounded-3xl border-2 shadow-lg"><canvas ref={ref} className="w-full" /></div><p className="text-center text-sm font-semibold text-violet-700">Size: 1280 x 720 - Perfect for YouTube</p><SubmitButton onClick={() => downloadCanvas(ref, 'youtube-thumbnail.png')}><Download /> Download Thumbnail - HD</SubmitButton></Card>)
 }
 
-const cardThemes = {
-  'Muslim / Nikah': { bg: '#0b3d2e', frame: '#d4af37', text: '#fdf6e3', sub: '#e9d9a6', heading: 'Nikah Ceremony', top: 'بسم الله الرحمن الرحيم', invite: 'With the blessings of Allah, we invite you to the Nikah of' },
-  'Hindu / Shaadi': { bg: '#8b0000', frame: '#ffb627', text: '#fff4e0', sub: '#ffd27a', heading: 'Shubh Vivah', top: '॥ श्री गणेशाय नमः ॥', invite: 'With the blessings of Lord Ganesha, we invite you to the wedding of' },
-  'Christian / Wedding': { bg: '#f7f4ef', frame: '#9a8c73', text: '#2f2a24', sub: '#6d6356', heading: 'Holy Matrimony', top: 'What God has joined together', invite: 'Together with their families, request the honour of your presence at the marriage of' },
-  Western: { bg: '#1f2a44', frame: '#e6c79c', text: '#ffffff', sub: '#e6c79c', heading: 'Save the Date', top: 'We are getting married', invite: 'Please join us to celebrate the wedding of' },
-} as const
-
-export function WeddingCardMaker() {
-  const [theme, setTheme] = useState<keyof typeof cardThemes>('Muslim / Nikah')
-  const [groom, setGroom] = useState('Ahmed')
-  const [bride, setBride] = useState('Fatima')
-  const [date, setDate] = useState('2026-12-25')
-  const [place, setPlace] = useState('Pearl Continental, Lahore')
-  const ref = useCanvas(
-    (ctx, w, h) => {
-      const t = cardThemes[theme]
-      ctx.fillStyle = t.bg
-      ctx.fillRect(0, 0, w, h)
-      ctx.strokeStyle = t.frame
-      ctx.lineWidth = 6
-      ctx.strokeRect(40, 40, w - 80, h - 80)
-      ctx.lineWidth = 2
-      ctx.strokeRect(60, 60, w - 120, h - 120)
-      for (const [x, y] of [[60, 60], [w - 60, 60], [60, h - 60], [w - 60, h - 60]]) {
-        ctx.beginPath()
-        ctx.arc(x, y, 18, 0, Math.PI * 2)
-        ctx.fillStyle = t.frame
-        ctx.fill()
-      }
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      const cx = w / 2
-      ctx.fillStyle = t.sub
-      ctx.font = `italic 34px ${SERIF}`
-      ctx.fillText(t.top, cx, 170)
-      ctx.fillStyle = t.frame
-      ctx.font = `700 64px ${SERIF}`
-      ctx.fillText(t.heading, cx, 270)
-      ctx.fillStyle = t.text
-      ctx.font = `26px ${BODY}`
-      wrapText(ctx, t.invite, w - 260).forEach((l, i) => ctx.fillText(l, cx, 370 + i * 38))
-      ctx.fillStyle = t.text
-      ctx.font = `italic 700 96px ${SERIF}`
-      ctx.fillText(groom || 'Groom', cx, 560)
-      ctx.fillStyle = t.frame
-      ctx.font = `italic 56px ${SERIF}`
-      ctx.fillText('&', cx, 660)
-      ctx.fillStyle = t.text
-      ctx.font = `italic 700 96px ${SERIF}`
-      ctx.fillText(bride || 'Bride', cx, 760)
-      ctx.strokeStyle = t.frame
-      ctx.beginPath()
-      ctx.moveTo(cx - 160, 860)
-      ctx.lineTo(cx + 160, 860)
-      ctx.stroke()
-      const d = date ? new Date(`${date}T00:00:00`) : null
-      ctx.fillStyle = t.sub
-      ctx.font = `600 34px ${BODY}`
-      ctx.fillText(d ? d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Date', cx, 930)
-      ctx.fillStyle = t.text
-      ctx.font = `30px ${BODY}`
-      wrapText(ctx, place || 'Venue', w - 260).forEach((l, i) => ctx.fillText(l, cx, 1000 + i * 42))
-    },
-    [theme, groom, bride, date, place],
-    900,
-    1200,
-  )
-  return (
-    <div className="flex flex-col gap-6">
-      <ChoiceGroup label="Card type" value={theme} onChange={setTheme} options={Object.keys(cardThemes) as (keyof typeof cardThemes)[]} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="groom" label="Groom name" value={groom} onChange={(e) => setGroom(e.target.value)} maxLength={40} />
-        <Field id="bride" label="Bride name" value={bride} onChange={(e) => setBride(e.target.value)} maxLength={40} />
-        <Field id="date" label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        <Field id="place" label="Venue" value={place} onChange={(e) => setPlace(e.target.value)} maxLength={80} />
-      </div>
-      <div className="mx-auto w-full max-w-md">
-        <Preview canvasRef={ref} label={`Wedding card for ${groom} and ${bride}`} filename="wedding-card.png" ratio="3 / 4" />
-      </div>
-    </div>
-  )
+export function QuoteMaker() {
+  const [quote, setQuote] = useState('Success is not final, failure is not fatal: it is the courage to continue that counts.')
+  const [author, setAuthor] = useState('Winston Churchill')
+  const [theme, setTheme] = useState('violet')
+  const [fontSize, setFontSize] = useState(48)
+  const themes: Record<string, [string, string]> = { violet: ['#7c3aed', '#312e81'], blue: ['#2563eb', '#1e3a8a'], green: ['#16a34a', '#14532d'], orange: ['#f97316', '#7c2d12'], pink: ['#ec4899', '#831843'], dark: ['#1f2937', '#000000'], sunset: ['#f59e0b', '#dc2626'] }
+  const [c1, c2] = themes[theme]
+  const ref = useCanvas((ctx, w, h) => { const grad = ctx.createLinearGradient(0, 0, w, h); grad.addColorStop(0, c1); grad.addColorStop(1, c2); ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.font = `900 180px ${HEADING}`; ctx.fillText('"', 60, 180); ctx.fillStyle = '#ffffff'; ctx.font = `700 ${fontSize}px Georgia, serif`; ctx.textAlign = 'center'; wrapText(ctx, quote, w / 2, h / 2 - 60, w - 140, fontSize + 14, 5); ctx.font = `600 32px ${BODY}`; ctx.fillStyle = '#facc15'; ctx.fillText(`— ${author}`, w / 2, h - 90); ctx.textAlign = 'left' }, 1080, 1080, [quote, author, theme, fontSize])
+  return (<Card emoji="💬" title="Quote Maker" sub="Beautiful Instagram quotes in 1 tap"><div className="grid gap-3"><textarea value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="Write your quote here..." rows={3} className="rounded-2xl border-2 p-4 outline-none focus:border-violet-500" /><input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Author Name" className="h-12 rounded-2xl border-2 px-4 outline-none focus:border-violet-500" /></div><ChoiceGroup label="Background" value={theme} onChange={setTheme} options={[{ value: 'violet', label: 'Violet' }, { value: 'blue', label: 'Blue' }, { value: 'green', label: 'Green' }, { value: 'orange', label: 'Orange' }, { value: 'pink', label: 'Pink' }, { value: 'dark', label: 'Dark' }, { value: 'sunset', label: 'Sunset' }]} /><SliderField label={`Font Size: ${fontSize}px`} value={fontSize} onChange={setFontSize} min={28} max={72} /><div className="overflow-hidden rounded-3xl border-2 shadow-lg"><canvas ref={ref} className="w-full" /></div><p className="text-center text-sm font-semibold text-violet-700">Size: 1080 x 1080 - Perfect for Instagram Post</p><SubmitButton onClick={() => downloadCanvas(ref, 'quote.png')}><Download /> Download Quote Image</SubmitButton></Card>)
 }
-
-const posterThemes = {
-  Red: ['#e11d48', '#fde047', '#ffffff'],
-  Blue: ['#1d4ed8', '#22d3ee', '#ffffff'],
-  Green: ['#15803d', '#bef264', '#ffffff'],
-  Black: ['#111827', '#f59e0b', '#ffffff'],
-} as const
+export function BusinessCardMaker() {
+  const [name, setName] = useState('Asad Ali')
+  const [role, setRole] = useState('Web Developer')
+  const [phone, setPhone] = useState('0300-1234567')
+  const [email, setEmail] = useState('you@gmail.com')
+  const [company, setCompany] = useState('My Company')
+  const [theme, setTheme] = useState('violet')
+  const themes: Record<string, [string, string]> = { violet: ['#7c3aed', '#312e81'], blue: ['#2563eb', '#1e3a8a'], green: ['#16a34a', '#14532d'], black: ['#111827', '#000000'], orange: ['#f97316', '#7c2d12'], pink: ['#ec4899', '#831843'] }
+  const [c1, c2] = themes[theme]
+  const ref = useCanvas((ctx, w, h) => { const grad = ctx.createLinearGradient(0, 0, w, h); grad.addColorStop(0, c1); grad.addColorStop(1, c2); ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(w - 40, 20, 140, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.font = `900 56px ${HEADING}`; ctx.fillText(name, 50, 110); ctx.font = `600 32px ${BODY}`; ctx.fillStyle = '#facc15'; ctx.fillText(role.toUpperCase(), 50, 160); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `500 28px ${BODY}`; ctx.fillText(company, 50, 210); ctx.fillStyle = '#ffffff'; ctx.fillRect(50, 240, w - 100, 2); ctx.font = `500 26px ${BODY}`; ctx.fillText(`📞 ${phone}`, 50, 285); ctx.fillText(`✉️ ${email}`, 50, 325) }, 1050, 600, [name, role, phone, email, company, theme])
+  return (<Card emoji="💳" title="Business Card Maker" sub="Professional visiting card in 30 seconds"><div className="grid gap-3 sm:grid-cols-2"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full Name" className="h-12 rounded-2xl border-2 px-4 font-bold outline-none focus:border-violet-500" /><input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Job Title" className="h-12 rounded-2xl border-2 px-4 outline-none focus:border-violet-500" /><input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company Name" className="h-12 rounded-2xl border-2 px-4 outline-none focus:border-violet-500" /><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" className="h-12 rounded-2xl border-2 px-4 outline-none focus:border-violet-500" /><input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="h-12 rounded-2xl border-2 px-4 outline-none focus:border-violet-500 sm:col-span-2" /></div><ChoiceGroup label="Card Colour" value={theme} onChange={setTheme} options={[{ value: 'violet', label: 'Violet' }, { value: 'blue', label: 'Blue' }, { value: 'green', label: 'Green' }, { value: 'black', label: 'Black' }, { value: 'orange', label: 'Orange' }, { value: 'pink', label: 'Pink' }]} /><div className="overflow-hidden rounded-3xl border-2 shadow-lg"><canvas ref={ref} className="w-full" /></div><p className="text-center text-sm font-semibold text-violet-700">Size: 1050 x 600 - Standard Business Card Ratio</p><SubmitButton onClick={() => downloadCanvas(ref, 'business-card.png')}><Download /> Download Business Card</SubmitButton></Card>)
+}
 
 export function PosterMaker() {
-  const [shop, setShop] = useState('Ali Fashion House')
-  const [offer, setOffer] = useState('50% OFF')
-  const [details, setDetails] = useState('On all summer collection. This weekend only!')
-  const [contact, setContact] = useState('0300 1234567')
-  const [theme, setTheme] = useState<keyof typeof posterThemes>('Red')
-  const ref = useCanvas(
-    (ctx, w, h) => {
-      const [bg, accent, text] = posterThemes[theme]
-      ctx.fillStyle = bg
-      ctx.fillRect(0, 0, w, h)
-      ctx.fillStyle = accent
-      ctx.globalAlpha = 0.18
-      for (let r = 0; r < 6; r++) {
-        ctx.beginPath()
-        ctx.arc(w / 2, h * 0.46, 180 + r * 120, 0, Math.PI * 2)
-        ctx.lineWidth = 30
-        ctx.strokeStyle = accent
-        ctx.stroke()
-      }
-      ctx.globalAlpha = 1
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillStyle = text
-      ctx.font = `800 64px ${HEADING}`
-      wrapText(ctx, shop.toUpperCase(), w - 120).slice(0, 2).forEach((l, i) => ctx.fillText(l, w / 2, 130 + i * 72))
-      ctx.fillStyle = accent
-      ctx.fillRect(w / 2 - 170, 250, 340, 64)
-      ctx.fillStyle = bg
-      ctx.font = `800 40px ${HEADING}`
-      ctx.fillText('MEGA SALE', w / 2, 284)
-      const { size, lines } = fitText(ctx, offer.toUpperCase(), (n) => `800 ${n}px ${HEADING}`, w - 120, 380, 240, 1)
-      ctx.font = `800 ${size}px ${HEADING}`
-      ctx.fillStyle = accent
-      const top = 560 - ((lines.length - 1) * size) / 2
-      lines.forEach((l, i) => ctx.fillText(l, w / 2, top + i * size))
-      ctx.fillStyle = text
-      ctx.font = `600 38px ${BODY}`
-      wrapText(ctx, details, w - 160).slice(0, 3).forEach((l, i) => ctx.fillText(l, w / 2, 840 + i * 50))
-      ctx.fillStyle = text
-      ctx.fillRect(0, h - 120, w, 120)
-      ctx.fillStyle = bg
-      ctx.font = `800 44px ${HEADING}`
-      ctx.fillText(contact ? `Call / WhatsApp: ${contact}` : 'Visit us today!', w / 2, h - 60)
-    },
-    [shop, offer, details, contact, theme],
-    1080,
-    1350,
-  )
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="shop" label="Shop name" value={shop} onChange={(e) => setShop(e.target.value)} maxLength={40} />
-        <Field id="offer" label="Main offer" value={offer} onChange={(e) => setOffer(e.target.value)} maxLength={24} />
-        <Field id="details" label="Details" value={details} onChange={(e) => setDetails(e.target.value)} maxLength={100} />
-        <Field id="contact" label="Phone (optional)" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={24} />
-      </div>
-      <ChoiceGroup label="Colour" value={theme} onChange={setTheme} options={Object.keys(posterThemes) as (keyof typeof posterThemes)[]} />
-      <div className="mx-auto w-full max-w-md">
-        <Preview canvasRef={ref} label={`Sale poster for ${shop}`} filename="sale-poster.png" ratio="4 / 5" />
-      </div>
-    </div>
-  )
+  const [title, setTitle] = useState('GRAND OPENING')
+  const [subtitle, setSubtitle] = useState('My New Shop - 50% OFF on First Day')
+  const [date, setDate] = useState('Sunday - 10 AM - Main Bazaar Road')
+  const [theme, setTheme] = useState('violet')
+  const themes: Record<string, [string, string]> = { violet: ['#7c3aed', '#312e81'], red: ['#dc2626', '#7f1d1d'], blue: ['#2563eb', '#1e3a8a'], green: ['#16a34a', '#14532d'], orange: ['#f97316', '#7c2d12'], pink: ['#ec4899', '#831843'], black: ['#111827', '#000000'] }
+  const [c1, c2] = themes[theme]
+  const ref = useCanvas((ctx, w, h) => { const grad = ctx.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, c1); grad.addColorStop(1, c2); ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 4; ctx.strokeRect(30, 30, w - 60, h - 60); ctx.textAlign = 'center'; ctx.fillStyle = '#facc15'; ctx.font = `700 36px ${BODY}`; ctx.fillText('✨  SPECIAL OFFER  ✨', w / 2, 140); ctx.fillStyle = '#ffffff'; ctx.font = `900 88px ${HEADING}`; wrapText(ctx, title, w / 2, 340, w - 120, 95, 3); ctx.font = `600 38px ${BODY}`; ctx.fillStyle = 'rgba(255,255,255,0.95)'; wrapText(ctx, subtitle, w / 2, h - 260, w - 120, 48, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(w / 2 - 100, h - 180, 200, 3); ctx.font = `700 30px ${BODY}`; ctx.fillStyle = '#facc15'; ctx.fillText(date, w / 2, h - 110); ctx.textAlign = 'left' }, 1080, 1350, [title, subtitle, date, theme])
+  return (<Card emoji="🎉" title="Poster Maker" sub="Shop opening, sale, event poster - Free"><div className="grid gap-3"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Poster Title - e.g. GRAND OPENING" className="h-12 rounded-2xl border-2 px-4 font-bold outline-none focus:border-violet-500" /><input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="Offer Details - e.g. 50% OFF" className="h-12 rounded-2xl border-2 px-4 outline-none focus:border-violet-500" /><input value={date} onChange={(e) => setDate(e.target.value)} placeholder="Date & Location" className="h-12 rounded-2xl border-2 px-4 outline-none focus:border-violet-500" /></div><ChoiceGroup label="Poster Colour" value={theme} onChange={setTheme} options={[{ value: 'violet', label: 'Violet' }, { value: 'red', label: 'Red - Sale' }, { value: 'blue', label: 'Blue' }, { value: 'green', label: 'Green' }, { value: 'orange', label: 'Orange' }, { value: 'pink', label: 'Pink' }, { value: 'black', label: 'Black' }]} /><div className="overflow-hidden rounded-3xl border-2 shadow-lg"><canvas ref={ref} className="w-full" /></div><p className="text-center text-sm font-semibold text-violet-700">Size: 1080 x 1350 - Perfect for Instagram & WhatsApp Status</p><SubmitButton onClick={() => downloadCanvas(ref, 'poster.png')}><Download /> Download Poster - HD</SubmitButton></Card>)
 }
 
-const logoPalettes = ['#3b5bdb', '#7048e8', '#e8590c', '#0ca678', '#c2255c', '#1a1d2e'] as const
-const logoShapes = ['Circle', 'Rounded', 'Hexagon'] as const
-
-export function LogoMaker() {
-  const [name, setName] = useState('Nova Studio')
-  const [tagline, setTagline] = useState('Design that speaks')
-  const [color, setColor] = useState<string>(logoPalettes[0])
-  const [shape, setShape] = useState<(typeof logoShapes)[number]>('Rounded')
-  const ref = useCanvas(
-    (ctx, w, h) => {
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, w, h)
-      const cx = w / 2
-      const cy = 330
-      const r = 170
-      ctx.fillStyle = color
-      ctx.beginPath()
-      if (shape === 'Circle') ctx.arc(cx, cy, r, 0, Math.PI * 2)
-      else if (shape === 'Rounded') ctx.roundRect(cx - r, cy - r, r * 2, r * 2, 70)
-      else for (let i = 0; i < 6; i++) {
-        const a = (Math.PI / 3) * i - Math.PI / 2
-        ctx[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a))
-      }
-      ctx.closePath()
-      ctx.fill()
-      ctx.fillStyle = '#ffffff'
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.font = `800 210px ${HEADING}`
-      ctx.fillText((name.trim()[0] ?? 'A').toUpperCase(), cx, cy + 12)
-      ctx.fillStyle = '#1a1d2e'
-      const { size } = fitText(ctx, name, (n) => `800 ${n}px ${HEADING}`, w - 100, 100, 92)
-      ctx.font = `800 ${size}px ${HEADING}`
-      ctx.fillText(name || 'Brand', cx, 640)
-      ctx.fillStyle = '#6b7280'
-      ctx.font = `500 34px ${BODY}`
-      ctx.fillText(tagline.toUpperCase(), cx, 720)
-    },
-    [name, tagline, color, shape],
-    1000,
-    820,
-  )
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="name" label="Business name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} />
-        <Field id="tagline" label="Tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={40} />
-      </div>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Colour</legend>
-        <div className="flex flex-wrap gap-2">
-          {logoPalettes.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={`Colour ${c}`}
-              aria-pressed={color === c}
-              onClick={() => setColor(c)}
-              className="size-10 rounded-full border-4 border-card ring-2 ring-transparent aria-pressed:ring-primary"
-              style={{ backgroundColor: c }}
-            />
-          ))}
-        </div>
-      </fieldset>
-      <ChoiceGroup label="Shape" value={shape} onChange={setShape} options={logoShapes} />
-      <div className="mx-auto w-full max-w-md">
-        <Preview canvasRef={ref} label={`Logo for ${name}`} filename="logo.png" ratio="1000 / 820" />
-      </div>
-    </div>
-  )
+export function InstagramPostMaker() {
+  const [text, setText] = useState('NEW COLLECTION IS HERE!')
+  const [sub, setSub] = useState('Shop Now - Link in Bio')
+  const [theme, setTheme] = useState('pink')
+  const themes: Record<string, [string, string]> = { pink: ['#ec4899', '#831843'], violet: ['#7c3aed', '#312e81'], blue: ['#2563eb', '#1e3a8a'], orange: ['#f97316', '#7c2d12'], green: ['#16a34a', '#14532d'], black: ['#111827', '#000000'] }
+  const [c1, c2] = themes[theme]
+  const ref = useCanvas((ctx, w, h) => { const grad = ctx.createLinearGradient(0, 0, w, h); grad.addColorStop(0, c1); grad.addColorStop(1, c2); ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(900, 150, 220, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(100, 900, 160, 0, Math.PI * 2); ctx.fill(); ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = `900 72px ${HEADING}`; wrapText(ctx, text, w / 2, h / 2 - 80, w - 120, 82, 4); ctx.font = `600 34px ${BODY}`; ctx.fillStyle = '#facc15'; ctx.fillText(sub, w / 2, h - 180); ctx.fillStyle = '#ffffff'; ctx.fillRect(w / 2 - 80, h - 150, 160, 4); ctx.textAlign = 'left' }, 1080, 1080, [text, sub, theme])
+  return (<Card emoji="📸" title="Instagram Post Maker" sub="Eye-catching posts for your business"><div className="grid gap-3"><input value={text} onChange={(e) => setText(e.target.value)} placeholder="Main Text - e.g. NEW COLLECTION" className="h-12 rounded-2xl border-2 px-4 font-bold outline-none focus:border-violet-500" /><input value={sub} onChange={(e) => setSub(e.target.value)} placeholder="Call to Action - e.g. Shop Now" className="h-12 rounded-2xl border-2 px-4 outline-none focus:border-violet-500" /></div><ChoiceGroup label="Background" value={theme} onChange={setTheme} options={[{ value: 'pink', label: 'Pink' }, { value: 'violet', label: 'Violet' }, { value: 'blue', label: 'Blue' }, { value: 'orange', label: 'Orange' }, { value: 'green', label: 'Green' }, { value: 'black', label: 'Black' }]} /><div className="overflow-hidden rounded-3xl border-2 shadow-lg"><canvas ref={ref} className="w-full" /></div><p className="text-center text-sm font-semibold text-violet-700">Size: 1080 x 1080 - Perfect for Instagram</p><SubmitButton onClick={() => downloadCanvas(ref, 'instagram-post.png')}><Download /> Download Post</SubmitButton></Card>)
 }
