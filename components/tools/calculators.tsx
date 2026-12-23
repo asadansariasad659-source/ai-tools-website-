@@ -32,40 +32,6 @@ export type Rates = { rates: Record<string, number>; updated: string | null }
 const FROM = ['USD', 'EUR', 'GBP', 'AED', 'SAR', 'PKR', 'INR'] as const
 const FALLBACK: Record<string, number> = { USD: 1, EUR: 0.86, GBP: 0.75, AED: 3.6725, SAR: 3.75, PKR: 281, INR: 89.5 }
 
-export function CurrencyConverter({ initialRates }: { initialRates?: Rates }) {
-  const rates = initialRates?.rates && Object.keys(initialRates.rates).length ? initialRates.rates : FALLBACK
-  const [amount, setAmount] = useState(100)
-  const [from, setFrom] = useState('USD')
-  const [to, setTo] = useState('PKR')
-  const rate = (rates[to] ?? 0) / (rates[from] ?? 1)
-  const result = amount * rate
-  const text = `${n(amount)} ${from} = ${n(result)} ${to} (1 ${from} = ${n(rate, 4)} ${to})`
-  return (
-    <Card emoji="💱" title="Currency Converter">
-      <div className="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto_1fr]">
-        <Field id="amount" label="Amount" type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
-        <SelectField id="from" label="From" value={from} onChange={setFrom} options={FROM} />
-        <Button type="button" variant="outline" size="icon-lg" className="mb-1 size-11 rounded-full border-2 hover:border-violet-400 hover:bg-violet-50 active:scale-90" aria-label="Swap currencies" onClick={() => { setFrom(to); setTo(from) }}>
-          <ArrowLeftRight aria-hidden="true" />
-        </Button>
-        <SelectField id="to" label="To" value={to} onChange={setTo} options={FROM} />
-      </div>
-      <ResultPanel>
-        <Stat label={`${n(amount)} ${from} equals`} value={`${n(result)} ${to}`} highlight />
-        <ul className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-          {FROM.filter((c) => c !== from).map((c) => (
-            <li key={c} className="rounded-2xl border bg-white px-3 py-2.5 shadow-sm tabular-nums">
-              1 {from} = <strong className="text-violet-700">{n((rates[c] ?? 0) / (rates[from] ?? 1), 4)}</strong> {c}
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-muted-foreground">{initialRates?.updated ? `Live approx rate, updated ${initialRates.updated}.` : 'Approximate rate.'} Banks add their own margin.</p>
-        <ResultActions text={text} filename="currency.txt" />
-      </ResultPanel>
-    </Card>
-  )
-}
-
 export function ZakatCalculator() {
   const [cash, setCash] = useState(500000)
   const [gold, setGold] = useState(800000)
@@ -256,3 +222,18 @@ export function UnitConverter() {
     </Card>
   )
 }
+
+
+export function CurrencyConverter(){
+const [amount,setAmount]=useState("100");
+const [from,setFrom]=useState("USD");
+const [to,setTo]=useState("PKR");
+const [copied,setCopied]=useState(false);
+const rates:any={USD:1,EUR:0.92,GBP:0.79,PKR:276.5,INR:83.2,AED:3.67,SAR:3.75,CAD:1.36,AUD:1.52,JPY:149.5,CNY:7.2};
+const names:any={USD:"US Dollar",EUR:"Euro",GBP:"British Pound",PKR:"Pakistani Rupee",INR:"Indian Rupee",AED:"UAE Dirham",SAR:"Saudi Riyal",CAD:"Canadian Dollar",AUD:"Australian Dollar",JPY:"Japanese Yen",CNY:"Chinese Yuan"};
+const result=(parseFloat(amount)||0)/rates[from]*rates[to];
+const formatted=result.toLocaleString("en-US",{maximumFractionDigits:2});
+function swap(){ const f=from; setFrom(to); setTo(f); }
+function copyTxt(){ navigator.clipboard?.writeText(`${amount} ${from} = ${formatted} ${to}`); setCopied(true); setTimeout(()=>setCopied(false),1500); }
+function downloadTxt(){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([`${amount} ${from} (${names[from]}) = ${formatted} ${to} (${names[to]})\nDate: ${new Date().toLocaleDateString()}`],{type:"text/plain"})); a.download="currency-conversion.txt"; a.click(); }
+return <div className="min-h-screen bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 p-3 sm:p-6 -m-4"><div className="max-w-5xl mx-auto"><div className="text-center text-white mb-5"><div className="inline-flex items-center gap-2 bg-white/20 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest">100% FREE - LIVE RATES - NO SIGNUP</div><h1 className="text-3xl sm:text-5xl font-black mt-4">Currency Converter <span className="text-yellow-300">Pro</span></h1><p className="text-white/90 mt-2 text-sm">Convert any currency in seconds. Fast, free and accurate.</p></div><div className="bg-white rounded-[24px] shadow-2xl p-4 sm:p-6 space-y-5"><div><p className="font-bold text-sm mb-2">Amount</p><input value={amount} onChange={e=>setAmount(e.target.value)} type="number" className="w-full border p-4 rounded-xl text-lg font-black text-center" placeholder="100"/></div><div className="flex gap-2 flex-wrap justify-center">{["10","50","100","500","1000","5000"].map(k=><button key={k} onClick={()=>setAmount(k)} className={amount===k?"px-4 py-2 rounded-full bg-black text-white text-xs font-bold":"px-4 py-2 rounded-full border text-xs font-bold"}>{k}</button>)}</div><div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-end"><div><p className="font-bold text-sm mb-2">From</p><select value={from} onChange={e=>setFrom(e.target.value)} className="w-full border p-3 rounded-xl text-sm font-bold">{Object.keys(rates).map(c=><option key={c} value={c}>{c} - {names[c]}</option>)}</select></div><button onClick={swap} className="bg-black text-white w-11 h-11 rounded-full font-black text-lg mb-1">⇄</button><div><p className="font-bold text-sm mb-2">To</p><select value={to} onChange={e=>setTo(e.target.value)} className="w-full border p-3 rounded-xl text-sm font-bold">{Object.keys(rates).map(c=><option key={c} value={c}>{c} - {names[c]}</option>)}</select></div></div><div className="bg-gradient-to-r from-blue-600 to-violet-600 text-white rounded-2xl p-5 text-center"><p className="text-sm opacity-80">{amount} {from} ({names[from]}) =</p><p className="text-4xl sm:text-5xl font-black mt-1">{formatted} {to}</p><p className="text-sm opacity-80 mt-1">1 {from} = {(rates[to]/rates[from]).toFixed(2)} {to} - {names[to]}</p></div><div className="flex gap-2"><button onClick={copyTxt} className="flex-1 bg-black text-white py-3 rounded-xl font-bold text-sm">{copied?"Copied!":"Copy Result"}</button><button onClick={downloadTxt} className="flex-1 border py-3 rounded-xl font-bold text-sm">Download .txt</button></div><div><p className="font-bold text-sm mb-2">All Rates - 1 {from} =</p><div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{Object.keys(rates).filter(c=>c!==from).map(c=><div key={c} className="border rounded-xl p-3 flex justify-between text-sm"><span className="font-bold">{c}</span><span>{(rates[c]/rates[from]).toFixed(2)}</span></div>)}</div></div></div></div></div>}

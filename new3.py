@@ -1,0 +1,33 @@
+import re
+p="components/tools/canvas-makers.tsx"
+t=open(p).read()
+m=re.search(r"export function \w*[Ww]edding\w*", t)
+if m:
+  s=m.start()
+  n=t.find("export function", s+10)
+  t=t[:s]+(t[n:] if n!=-1 else "")
+  print("OLD DELETED")
+code="""
+export function WeddingCardMaker(){
+const [g,setG]=useState('Alex Smith');
+const [b,setB]=useState('Emma Johnson');
+const [d,setD]=useState('25 December 2026');
+const [tm,setTm]=useState('7:00 PM');
+const [v,setV]=useState('Grand Palace, New York');
+const [th,setTh]=useState('Muslim');
+const [ds,setDs]=useState('Royal Black Gold');
+const [msg,setMsg]=useState('You are invited to celebrate our special day with love, joy and blessings.');
+const [host,setHost]=useState('With love, Family of Alex and Emma');
+const [rsvp,setRsvp]=useState('+1 212 555 0100');
+const [dress,setDress]=useState('Formal');
+const [cp,setCp]=useState(false);
+const T:any={Muslim:'Blessed Union',Hindu:'Congratulations',Christian:'God Bless This Union',Jewish:'Mazel Tov',Sikh:'Congratulations',Buddhist:'Peace And Happiness',Western:'Happily Ever After',Interfaith:'Two Families One Love',Engagement:'Engagement Celebration'};
+const D:any={'Royal Black Gold':{bg:'linear-gradient(180deg,#000000,#1a1a2e,#b8860b)',tx:'#FFD700',sub:'#FFFFFF',bd:'4px solid #FFD700'},'Rose Garden':{bg:'linear-gradient(180deg,#FF1493,#FF69B4,#FFE4E1)',tx:'#FFFFFF',sub:'#FFFFFF',bd:'4px solid #FFFFFF'},'Ocean Blue':{bg:'linear-gradient(180deg,#000080,#0066CC,#00CCFF)',tx:'#FFFFFF',sub:'#E0F7FF',bd:'4px solid #FFFFFF'},'Emerald Garden':{bg:'linear-gradient(180deg,#006400,#00A651,#90EE90)',tx:'#FFFFFF',sub:'#F0FFF0',bd:'4px solid #FFD700'},'Sunset Orange':{bg:'linear-gradient(180deg,#FF4500,#FF8C00,#FFD700)',tx:'#FFFFFF',sub:'#FFF8DC',bd:'4px solid #FFFFFF'},'Lavender Dream':{bg:'linear-gradient(180deg,#4B0082,#8A2BE2,#DDA0DD)',tx:'#FFFFFF',sub:'#F3E5FF',bd:'4px solid #FFD700'},'Classic White Gold':{bg:'linear-gradient(180deg,#FFFFFF,#FFF8DC,#FFD700)',tx:'#8B4513',sub:'#333333',bd:'5px double #B8860B'},'Midnight Silver':{bg:'linear-gradient(180deg,#111111,#333333,#C0C0C0)',tx:'#FFFFFF',sub:'#E8E8E8',bd:'4px solid #C0C0C0'}};
+const cur=D[ds];
+function copy(){navigator.clipboard?.writeText(th+' Wedding - '+ds+' - '+g+' and '+b+' - '+d+' '+tm+' - '+v);setCp(true);setTimeout(()=>setCp(false),1500);}
+function down(){const c=document.createElement('canvas');c.width=1080;c.height=1400;const x=c.getContext('2d');if(!x)return;x.fillStyle='#111';x.fillRect(0,0,1080,1400);x.fillStyle='#FFD700';x.textAlign='center';x.font='bold 48px Arial';x.fillText(th.toUpperCase()+' WEDDING',540,170);x.fillStyle='#fff';x.font='bold 85px Georgia';x.fillText(g,540,370);x.font='italic 55px Georgia';x.fillText('and',540,460);x.font='bold 85px Georgia';x.fillText(b,540,560);x.font='26px Arial';x.fillText(d+' | '+tm,540,680);x.fillText(v,540,730);x.fillText(T[th],540,900);x.fillText('Please Join Us',540,1150);const a=document.createElement('a');a.download='wedding-card.png';a.href=c.toDataURL('image/png');a.click();}
+const btn=(on:boolean)=>on?'px-3 py-2 rounded-full bg-black text-white text-xs font-bold':'px-3 py-2 rounded-full border text-xs font-bold';
+return <div className='min-h-screen bg-gradient-to-br from-blue-600 to-violet-600 p-3 -m-4'><div className='max-w-6xl mx-auto'><h1 className='text-white text-3xl sm:text-5xl font-black text-center'>Wedding Card Maker <span className='text-yellow-300'>Pro</span></h1><p className='text-white text-center text-sm'>HD Designs - Full Color Change - All Religions</p><div className='grid lg:grid-cols-2 gap-4 mt-4'><div className='bg-white rounded-3xl p-4 space-y-3'><input value={g} onChange={e=>setG(e.target.value)} placeholder='Groom Name' className='w-full border p-3 rounded-xl font-bold'/><input value={b} onChange={e=>setB(e.target.value)} placeholder='Bride Name' className='w-full border p-3 rounded-xl font-bold'/><div className='grid grid-cols-2 gap-2'><input value={d} onChange={e=>setD(e.target.value)} className='border p-3 rounded-xl font-bold'/><input value={tm} onChange={e=>setTm(e.target.value)} className='border p-3 rounded-xl font-bold'/></div><input value={v} onChange={e=>setV(e.target.value)} placeholder='Venue' className='w-full border p-3 rounded-xl font-bold'/><input value={host} onChange={e=>setHost(e.target.value)} className='w-full border p-3 rounded-xl'/><input value={rsvp} onChange={e=>setRsvp(e.target.value)} className='w-full border p-3 rounded-xl'/><div><p className='font-bold text-sm mb-1'>Religion - 9 Options</p><div className='flex gap-2 flex-wrap'>{Object.keys(T).map(k=><button key={k} onClick={()=>setTh(k)} className={btn(th===k)}>{k}</button>)}</div></div><div><p className='font-bold text-sm mb-1'>HD Design - 8 Full Color Designs - Click To Change Full Card</p><div className='grid grid-cols-2 gap-2'>{Object.keys(D).map(k=><button key={k} onClick={()=>setDs(k)} className={ds===k?'p-3 rounded-xl text-white text-xs font-black bg-black':'p-3 rounded-xl text-xs font-bold border'} style={{background:ds===k?'#000':D[k].bg,color:ds===k?'#fff':'#000'}}>{k}</button>)}</div></div><div><p className='font-bold text-sm mb-1'>Dress Code</p><div className='flex gap-2 flex-wrap'>{['Formal','Traditional','Western','Casual'].map(k=><button key={k} onClick={()=>setDress(k)} className={btn(dress===k)}>{k}</button>)}</div></div><textarea value={msg} onChange={e=>setMsg(e.target.value)} rows={2} className='w-full border p-3 rounded-xl'/><div className='flex gap-2'><button onClick={down} className='flex-1 bg-gradient-to-r from-blue-600 to-violet-600 text-white py-3 rounded-xl font-black'>Download PNG</button><button onClick={copy} className='flex-1 bg-black text-white py-3 rounded-xl font-bold text-sm'>{cp?'Copied!':'Copy Text'}</button></div></div><div className='bg-white rounded-3xl p-4 flex items-start justify-center'><div style={{background:cur.bg,border:cur.bd,color:cur.sub}} className='w-full max-w-[430px] rounded-2xl p-6 text-center shadow-2xl'><p style={{color:cur.tx}} className='text-xs font-black'>{th.toUpperCase()} WEDDING - {ds.toUpperCase()}</p><p style={{color:cur.tx}} className='text-3xl font-black mt-4'>{g}</p><p className='text-xl'>and</p><p style={{color:cur.tx}} className='text-3xl font-black'>{b}</p><div className='my-3 h-px bg-white/50'></div><p className='font-bold text-sm'>{d} - {tm}</p><p className='text-sm'>{v}</p><p className='text-sm mt-2'>Dress Code: {dress}</p><p className='text-sm mt-3'>{msg}</p><p style={{color:cur.tx}} className='font-black mt-3'>{T[th]}</p><p className='text-xs mt-2'>{host}</p><p className='text-xs mt-1'>RSVP: {rsvp}</p><p className='text-[11px] font-bold mt-2'>PLEASE JOIN US</p></div></div></div></div></div></div>}
+"""
+open(p,'w').write(t+code)
+print("HD PRO DONE")

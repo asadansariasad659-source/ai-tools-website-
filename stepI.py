@@ -1,0 +1,9 @@
+p="components/tools/canvas-makers.tsx"
+t=open(p).read()
+t=t.replace("{n:'05',t:'Download',c:'bg-amber-500'}", "{n:'05',t:'Download',c:'bg-amber-500'},{n:'06',t:'Cover',c:'bg-pink-600'}")
+t=t.replace("const [ft,setFt]=useState('Serif');", "const [ft,setFt]=useState('Serif');const [mono,setMono]=useState('A & E');const [cov,setCov]=useState(0);const COVERS=[{n:'Classic Rose',bg:'#B76E79',tx:'#fff'},{n:'Royal Gold',bg:'#B8860B',tx:'#fff'},{n:'Midnight',bg:'#111827',tx:'#F59E0B'},{n:'Emerald',bg:'#065F46',tx:'#fff'},{n:'Lavender',bg:'#6A1B9A',tx:'#fff'},{n:'Blush Pink',bg:'#F8BBD0',tx:'#880E4F'},{n:'Ivory Gold',bg:'#FFF8E1',tx:'#B8860B'},{n:'Ocean Blue',bg:'#0D47A1',tx:'#fff'},{n:'Red Velvet',bg:'#B71C1C',tx:'#fff'},{n:'Black Luxury',bg:'#000',tx:'#FFD700'}];")
+old="{tab==='05'"
+new="{tab==='06'&&<div><p className='font-black'>06 - Cover / Envelope - 10 Designs</p><div className='grid grid-cols-5 gap-2 mt-2'>{COVERS.map((cc,i)=><button key={i} onClick={()=>setCov(i)} className={cov===i?'h-10 rounded-lg border-2 border-black':'h-10 rounded-lg border'} style={{background:cc.bg}}><span className='text-[8px] font-bold' style={{color:cc.tx}}>{i+1}</span></button>)}</div><p className='text-xs mt-1 text-center'>Selected: {COVERS[cov].n}</p><input value={mono} onChange={e=>setMono(e.target.value)} placeholder='Monogram - A & E' className='w-full border p-3 rounded-xl mt-2'/><div className='mt-3 rounded-2xl overflow-hidden border-2' style={{borderColor:COVERS[cov].bg}}><div className='p-5 text-center' style={{background:COVERS[cov].bg}}><p className='text-2xl font-bold' style={{color:COVERS[cov].tx}}>{mono}</p><p className='text-xs' style={{color:COVERS[cov].tx}}>{g} & {b}</p></div><div className='bg-white p-3 text-center'><p className='text-xs'>WITH LOVE - {d}</p></div></div></div>}{tab==='05'"
+t=t.replace(old,new)
+open(p,'w').write(t)
+print("06 COVER ADDED")

@@ -90,32 +90,6 @@ export function PasswordGenerator() {
   )
 }
 
-export function QrCodeGenerator() {
-  const [text, setText] = useState('https://example.com')
-  const [size, setSize] = useState(256)
-  const [fg, setFg] = useState('#7c3aed')
-  const url = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&color=${fg.replace('#', '')}&data=${encodeURIComponent(text || ' ')}`
-  return (
-    <Card emoji="📷" title="QR Code Generator" sub="Link, text ya number ka QR banao">
-      <AreaField id="qr-text" label="Text / Link" value={text} onChange={(e) => setText(e.target.value)} placeholder="https://your-link.com" />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2"><Label className="font-semibold">Size: {size}px</Label><Slider min={128} max={512} step={32} value={[size]} onValueChange={([v]) => setSize(v)} /></div>
-        <div className="flex flex-col gap-2"><Label htmlFor="qr-color" className="font-semibold">QR Colour</Label><input id="qr-color" type="color" value={fg} onChange={(e) => setFg(e.target.value)} className="h-12 w-full cursor-pointer rounded-2xl border-2 bg-white p-1" /></div>
-      </div>
-      <ResultPanel>
-        <div className="flex flex-col items-center gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt="QR Code" width={size} height={size} className="rounded-2xl border-2 border-violet-100 bg-white p-3 shadow-md" />
-          <div className="flex flex-wrap justify-center gap-2">
-            <CopyButton text={text} label="Copy text" />
-            <DownloadButton onClick={async () => { try { const r = await fetch(url); downloadBlob(await r.blob(), 'qr-code.png') } catch { toast.error('Download failed') } }} label="Download QR" />
-          </div>
-        </div>
-      </ResultPanel>
-    </Card>
-  )
-}
-
 export function TextToSpeech() {
   const [text, setText] = useState('Hello! Welcome to my website. This is a free text to speech tool.')
   const [voice, setVoice] = useState('female')
@@ -124,7 +98,7 @@ export function TextToSpeech() {
   const audioRef = useRef<HTMLAudioElement>(null)
   const voices = ['female', 'male']
   return (
-    <Card emoji="🔊" title="Text to Speech" sub="Text likho, awaz suno">
+    <Card emoji="🔊" title="Text to Speech" sub="Text enter, awaz suno">
       <form className="flex flex-col gap-4" onSubmit={async (e) => {
         e.preventDefault()
         if (!text.trim()) return
@@ -220,3 +194,49 @@ export function SpeechToText() {
     </Card>
   )
 }
+
+
+export function QrCodeGenerator(){
+const [qrType,setQrType]=useState("link");
+const [text,setText]=useState("https://worldaitools.com");
+const [wifiName,setWifiName]=useState("My WiFi");
+const [wifiPass,setWifiPass]=useState("12345678");
+const [phone,setPhone]=useState("+971501234567");
+const [waMsg,setWaMsg]=useState("Hello, I want to order");
+const [vName,setVName]=useState("Asad Ali");
+const [vPhone,setVPhone]=useState("+971501234567");
+const [vEmail,setVEmail]=useState("asad.ali@gmail.com");
+const [fg,setFg]=useState("#000000");
+const [bg,setBg]=useState("#ffffff");
+const [size,setSize]=useState("512");
+const [frame,setFrame]=useState("border");
+const [margin,setMargin]=useState("10");
+function getData(){
+if(qrType==="link"||qrType==="text") return text||"https://worldaitools.com";
+if(qrType==="wifi") return `WIFI:T:WPA;S:${wifiName};P:${wifiPass};;`;
+if(qrType==="whatsapp") return `https://wa.me/${phone.replace(/[^0-9]/g,"")}?text=${encodeURIComponent(waMsg)}`;
+if(qrType==="phone") return `tel:${phone}`;
+if(qrType==="vcard") return `BEGIN:VCARD\nVERSION:3.0\nFN:${vName}\nTEL:${vPhone}\nEMAIL:${vEmail}\nEND:VCARD`;
+return text;
+}
+const data=getData();
+const fgClean=fg.replace("#","");
+const bgClean=bg.replace("#","");
+const qrUrl=`https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=${margin}&color=${fgClean}&bgcolor=${bgClean}&data=${encodeURIComponent(data)}`;
+async function downloadQR(){
+try{
+const res=await fetch(qrUrl);
+const blob=await res.blob();
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url; a.download=`qr-code-${qrType}.png`; a.click();
+URL.revokeObjectURL(url);
+}catch(e){ window.open(qrUrl,"_blank"); }
+}
+function copyLink(){ navigator.clipboard?.writeText(data); alert("Copied"); }
+const inputCls="w-full border p-3 rounded-xl text-sm";
+const types=[["link","Link"],["text","Text"],["wifi","WiFi"],["whatsapp","WhatsApp"],["phone","Phone"],["vcard","Contact Card"]];
+const frameCls=frame==="border"?"border-4 border-black rounded-2xl p-3 bg-white":frame==="scan"?"border-4 border-dashed border-black rounded-2xl p-3 bg-white":"";
+return <div className="min-h-screen bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-500 p-3 sm:p-6 -m-4"><div className="max-w-5xl mx-auto"><div className="text-center text-white mb-5"><div className="inline-flex items-center gap-2 bg-white/20 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest">100% FREE - NO WATERMARK - HD DOWNLOAD</div><h1 className="text-3xl sm:text-5xl font-black mt-4">QR Code Generator <span className="text-yellow-300">Pro</span></h1><p className="text-white/90 mt-2 text-sm">Create Link, WiFi, WhatsApp, Phone & Contact QR in seconds.</p></div><div className="bg-white rounded-[24px] shadow-2xl p-4 sm:p-6"><div className="grid md:grid-cols-2 gap-6"><div className="space-y-4"><div><p className="font-bold text-sm mb-2">QR Type</p><div className="flex gap-2 flex-wrap">{types.map(([k,label]:any)=><button key={k} onClick={()=>setQrType(k)} className={qrType===k?"px-4 py-2 rounded-full bg-black text-white text-xs font-bold":"px-4 py-2 rounded-full border text-xs font-bold"}>{label}</button>)}</div></div>{(qrType==="link"||qrType==="text") && <input value={text} onChange={e=>setText(e.target.value)} placeholder={qrType==="link"?"Enter Link - https://...":"Enter Text"} className={inputCls}/>}{qrType==="wifi" && <><input value={wifiName} onChange={e=>setWifiName(e.target.value)} placeholder="WiFi Name" className={inputCls}/><input value={wifiPass} onChange={e=>setWifiPass(e.target.value)} placeholder="WiFi Password" className={inputCls}/></>}{qrType==="whatsapp" && <><input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="WhatsApp Number - +971..." className={inputCls}/><input value={waMsg} onChange={e=>setWaMsg(e.target.value)} placeholder="Message" className={inputCls}/></>}{qrType==="phone" && <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Phone Number" className={inputCls}/>}{qrType==="vcard" && <><input value={vName} onChange={e=>setVName(e.target.value)} placeholder="Full Name" className={inputCls}/><input value={vPhone} onChange={e=>setVPhone(e.target.value)} placeholder="Phone" className={inputCls}/><input value={vEmail} onChange={e=>setVEmail(e.target.value)} placeholder="Email" className={inputCls}/></>}<div className="grid grid-cols-2 gap-3"><div><label className="text-xs font-bold">QR Colour</label><div className="flex gap-2 items-center mt-1"><input type="color" value={fg} onChange={e=>setFg(e.target.value)} className="w-12 h-10 rounded cursor-pointer"/><span className="text-xs font-bold">{fg}</span></div></div><div><label className="text-xs font-bold">Background</label><div className="flex gap-2 items-center mt-1"><input type="color" value={bg} onChange={e=>setBg(e.target.value)} className="w-12 h-10 rounded cursor-pointer"/><span className="text-xs font-bold">{bg}</span></div></div></div><div className="grid grid-cols-2 gap-3"><div><label className="text-xs font-bold">Size</label><select value={size} onChange={e=>setSize(e.target.value)} className={inputCls}><option value="256">256 x 256</option><option value="512">512 x 512 - HD</option><option value="1024">1024 x 1024 - Print</option></select></div><div><label className="text-xs font-bold">Frame</label><select value={frame} onChange={e=>setFrame(e.target.value)} className={inputCls}><option value="none">No Frame</option><option value="border">Black Border</option><option value="scan">Dashed Frame</option></select></div></div><div className="flex gap-2"><button onClick={downloadQR} className="flex-1 bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white py-3.5 rounded-2xl font-black">Download PNG - FREE</button><button onClick={copyLink} className="px-5 py-3.5 rounded-2xl border font-bold">Copy Data</button></div><p className="text-xs text-gray-500 text-center">Tip: WiFi QR ko scan karte hi phone WiFi se connect ho jayega.</p></div><div className="bg-gray-50 rounded-2xl p-5 flex flex-col items-center justify-center"><div className={frameCls}><img src={qrUrl} alt="QR Code" className="w-[260px] h-[260px] sm:w-[300px] sm:h-[300px] object-contain" /></div>{frame==="scan" && <p className="font-black text-sm mt-3 tracking-widest">SCAN ME</p>}<p className="text-xs text-gray-500 mt-3 break-all text-center max-w-[280px]">{data}</p><p className="text-xs font-bold mt-2">Size: {size} x {size} | Type: {qrType}</p></div></div></div></div></div>}
+
+export const QRCodeGenerator = QrCodeGenerator;

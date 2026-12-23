@@ -145,7 +145,7 @@ export function SelectField({ id, label, value, onChange, options, className }: 
     <div className={cn('flex flex-col gap-2', className)}>
       <Label htmlFor={id} className="font-semibold text-slate-700">{label}</Label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="flex h-12 w-full rounded-2xl border-2 border-slate-200 bg-white px-3 text-sm font-medium shadow-sm outline-none transition-all focus:border-violet-500 focus:ring-4 focus:ring-violet-100">
-        {options.map((o) => typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}
+        {options.map((o, i) => typeof o === 'string' ? <option key={Math.random().toString(36).slice(2)} value={o}>{o}</option> : <option key={Math.random().toString(36).slice(2)} value={o.value}>{o.label}</option>)}
       </select>
     </div>
   )
@@ -156,8 +156,8 @@ export function ChoiceGroup({ label, value, onChange, options, className }: { la
     <div className={cn('flex flex-col gap-2', className)}>
       <span className="text-sm font-semibold text-slate-700">{label}</span>
       <div className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <button key={o} type="button" onClick={() => onChange(o)} aria-pressed={value === o} className={cn('rounded-full border-2 px-4 py-2 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-[1px] hover:shadow-md active:translate-y-0 active:scale-95', value === o ? 'border-transparent bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-[0_8px_20px_rgba(139,92,246,0.35)]' : 'border-slate-200 bg-white hover:border-violet-300')}>
+        {options.map((o, i) => (
+          <button key={Math.random().toString(36).slice(2)} type="button" onClick={() => onChange(o)} aria-pressed={value === o} className={cn('rounded-full border-2 px-4 py-2 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-[1px] hover:shadow-md active:translate-y-0 active:scale-95', value === o ? 'border-transparent bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-[0_8px_20px_rgba(139,92,246,0.35)]' : 'border-slate-200 bg-white hover:border-violet-300')}>
             {o}
           </button>
         ))}
