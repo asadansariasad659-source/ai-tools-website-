@@ -23,7 +23,7 @@ const generate=(p=prompt)=>{
 if(!p.trim()) return alert("Pehle prompt likhein bhai!")
 setLoading(true)
 const full = p + STYLES[style].suffix + (neg ? `, avoid ${neg}` : "")
-const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(full)}?width=${SIZES[size].w}&height=${SIZES[size].h}&seed=${Math.floor(Math.random()*999999)}&model=flux&nologo=true`
+const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(full)}?width=${SIZES[size].w}&height=${SIZES[size].h}&seed=${Math.floor(Math.random()*999999)}&model=turbo&nologo=true`
 setImg(url)
 const nh=[url,...history].slice(0,12); setHistory(nh); localStorage.setItem("wit-ai-img",JSON.stringify(nh))
 setTimeout(()=>setLoading(false),2500)
