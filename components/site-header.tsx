@@ -60,16 +60,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setLang(lang === 'en' ? 'ur' : 'en')}
-            aria-label={lang === 'en' ? 'Switch to Urdu' : 'Switch to English'}
-            className="h-9 gap-1.5 px-2.5"
-          >
-            <Languages className="size-4" aria-hidden="true" />
-            <span>{t('language')}</span>
-          </Button>
+          
           <Button
             variant="ghost"
             size="icon-lg"
