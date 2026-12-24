@@ -1,24 +1,18 @@
-import { Faq, GoPro, Reviews, TrustBar } from '@/components/home-sections'
-import { ToolsExplorer } from '@/components/tools-explorer'
-import { siteConfig } from '@/lib/tools'
-
-export default function HomePage() {
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: siteConfig.name,
-    url: siteConfig.url,
-    description: siteConfig.description,
-  }
-
-  return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <ToolsExplorer />
-      <TrustBar />
-      <Reviews />
-      <Faq />
-      <GoPro />
-    </>
-  )
+import Link from "next/link"
+export default function Home(){
+const tools=[
+{slug:"ai-image-generator",title:"AI Image Generator",desc:"Create stunning AI images from text in HD. 6 styles, 3 sizes, instant download.",icon:"✨",color:"from-violet-600 to-pink-600"},
+{slug:"background-remover",title:"Background Remover",desc:"Remove background in 1 second. Perfect cutout, transparent PNG, HD download.",icon:"✂️",color:"from-blue-600 to-cyan-500"},
+{slug:"image-compressor",title:"Image Compressor",desc:"Compress images up to 90% without losing quality. Fast, free, no signup.",icon:"🗜️",color:"from-emerald-600 to-teal-500"},
+{slug:"image-resizer",title:"Image Resizer",desc:"Resize any image for YouTube, Instagram, Facebook, WhatsApp in seconds.",icon:"📐",color:"from-orange-500 to-red-500"},
+{slug:"pdf-to-word",title:"PDF to Word",desc:"Convert PDF to editable Word in seconds. 100% accurate, safe and free.",icon:"📄",color:"from-indigo-600 to-blue-500"},
+{slug:"age-calculator",title:"Age Calculator",desc:"Calculate exact age in years, months, days, hours and seconds.",icon:"🎂",color:"from-pink-500 to-rose-500"},
+]
+return (<div className="min-h-screen bg-[#080812] text-white">
+<header className="flex justify-between items-center px-5 py-4 max-w-7xl mx-auto"><div className="flex items-center gap-2"><div className="w-10 h-10 rounded-xl bg-gradient-to-r from-violet-600 to-pink-600 flex items-center justify-center font-black text-xl">T</div><span className="font-black text-xl">Tools<span className="text-pink-500">Wallah</span> <span className="text-xs bg-yellow-400 text-black px-2 py-0.5 rounded-full">ULTRA PRO MAX</span></span></div><Link href="/tools/ai-image-generator" className="bg-white text-black px-4 py-2 rounded-full font-bold text-sm">Try AI Tool →</Link></header>
+<section className="text-center px-5 pt-14 pb-10 max-w-4xl mx-auto"><span className="bg-white/10 border border-white/20 px-4 py-1.5 rounded-full text-xs font-bold">🔥 #1 FREE TOOLS WEBSITE - NO SIGNUP - 100% FREE</span><h1 className="text-5xl md:text-7xl font-black leading-[1.05] mt-6">All Tools You Need.<br/><span className="bg-gradient-to-r from-violet-400 via-pink-400 to-yellow-300 bg-clip-text text-transparent">In One Place.</span></h1><p className="text-gray-400 text-lg mt-5">34+ Professional Tools. AI Image Generator, Background Remover, PDF Tools, Image Tools & More. Fast, Free, No Watermark, No Signup.</p><div className="flex gap-3 justify-center mt-7"><Link href="/tools/ai-image-generator" className="bg-gradient-to-r from-violet-600 to-pink-600 px-7 py-3.5 rounded-full font-black">Start Creating Free →</Link><Link href="#tools" className="bg-white/10 border border-white/20 px-7 py-3.5 rounded-full font-bold">Explore All Tools</Link></div><div className="flex justify-center gap-6 mt-8 text-sm text-gray-400"><span><b className="text-white text-lg">34+</b><br/>Tools</span><span><b className="text-white text-lg">100%</b><br/>Free</span><span><b className="text-white text-lg">0</b><br/>Signup</span><span><b className="text-white text-lg">HD</b><br/>Quality</span></div></section>
+<section id="tools" className="max-w-7xl mx-auto px-5 pb-16"><h2 className="text-3xl font-black text-center">Popular Tools <span className="text-pink-500">ULTRA PRO MAX</span></h2><p className="text-center text-gray-400 mt-2">Every tool includes Download, History, Examples, Copy & Share - Like no other website.</p><div className="grid md:grid-cols-3 gap-4 mt-8">{tools.map(t=>(<Link key={t.slug} href={"/tools/"+t.slug} className="bg-white/5 border border-white/10 rounded-3xl p-5 hover:bg-white/10 hover:scale-[1.02] transition"><div className={"w-12 h-12 rounded-2xl bg-gradient-to-r "+t.color+" flex items-center justify-center text-2xl"}>{t.icon}</div><h3 className="font-black text-lg mt-4">{t.title}</h3><p className="text-gray-400 text-sm mt-1">{t.desc}</p><span className="inline-block mt-4 bg-white text-black text-xs font-bold px-3 py-1.5 rounded-full">Use Tool →</span></Link>))}</div></section>
+<section className="bg-gradient-to-r from-violet-700 to-pink-600 mx-5 rounded-3xl p-8 text-center max-w-7xl md:mx-auto mb-10"><h2 className="text-3xl font-black">Why ToolsWallah Is Different?</h2><p className="text-white/80 mt-2">No other website gives you History + Download + Examples + Copy + Share in every tool. We do.</p><div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 text-sm"><div className="bg-black/20 rounded-2xl p-4"><b>⚡ Super Fast</b><p>Results in seconds</p></div><div className="bg-black/20 rounded-2xl p-4"><b>🔒 100% Safe</b><p>Your files never saved</p></div><div className="bg-black/20 rounded-2xl p-4"><b>💎 HD Quality</b><p>Always high quality</p></div><div className="bg-black/20 rounded-2xl p-4"><b>📱 Mobile Perfect</b><p>Works on all devices</p></div></div></section>
+<footer className="text-center text-gray-500 text-sm pb-8">© 2026 ToolsWallah - ULTRA PRO MAX - Made for Creators</footer>
+</div>)
 }
