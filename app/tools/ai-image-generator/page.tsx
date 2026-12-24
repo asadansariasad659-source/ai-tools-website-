@@ -1,12 +1,15 @@
 "use client"
 import { useState, useEffect } from "react"
 async function translateToEnglish(text:string){
-  const D:any={pyari:"beautiful",larki:"girl",larka:"boy",asman:"sky",ur:"flying",rhi:"is",hy:"",me:"in",ek:"a",billi:"cat",kutta:"dog",phool:"flower",ghar:"house",chand:"moon",suraj:"sun",pani:"water",darakht:"tree",pahari:"mountain",samandar:"sea",dulhan:"bride",shadi:"wedding",gadi:"car",sher:"lion",bara:"big",chota:"small",lal:"red",neela:"blue",safed:"white",raat:"night",barish:"rain",sheher:"city",gao:"village",khush:"happy",gulabi:"pink"}
-  const dictOut=text.split(" ").map(w=>D[w.toLowerCase()]||w).join(" ")
+  const D:any={larki:"girl",larka:"boy",pyari:"beautiful",hawa:"air",ur:"flying",rahi:"is",rhi:"is",hy:"",hai:"is",me:"in",ek:"a",billi:"cat",kutta:"dog",phool:"flower",ghar:"house",chand:"moon",suraj:"sun",pani:"water",darakht:"tree",pahari:"mountain",samandar:"sea",dulhan:"bride",shadi:"wedding",gadi:"car",sher:"lion",bara:"big",chota:"small",lal:"red",neela:"blue",safed:"white",raat:"night",barish:"rain",sheher:"city",gao:"village",khush:"happy",gulabi:"pink",bacha:"child",aurat:"woman",admi:"man",baba:"old man",dost:"friend",ammi:"mother"}
+  const words=text.split(" ")
+  let found=0
+  const dictOut=words.map(w=>{const k=w.toLowerCase().replace(/[^a-z]/g,""); if(D[k]){found++; return D[k]} return w}).join(" ")
+  if(found>=2) return dictOut
   try{
-    const r=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=${encodeURIComponent(text)}`)
+    const r=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=${encodeURIComponent(dictOut)}`)
     const j=await r.json(); const out=j[0].map((x:any)=>x[0]).join("")
-    if(out && !out.toLowerCase().includes("invalid") && out.length>2) return out
+    if(out && !out.toLowerCase().includes("invalid") && !out.toLowerCase().includes("larki") && out.length>2) return out
   }catch(e){}
   return dictOut
 }
