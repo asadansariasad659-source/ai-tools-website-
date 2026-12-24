@@ -69,7 +69,7 @@ export function TextSummarizer() {
   const { loading, data, run } = useRun<string>()
   const [len, setLen] = useState('short')
   return (
-    <Card emoji="✨" title="AI Summarizer" sub="Lamba text, chhota summary - 1 tap me">
+    <Card emoji="✨" title="AI Summarizer" sub="Portrait text, chhota summary - 1 tap me">
       <ChoiceGroup label="Summary Length" value={len} onChange={setLen} options={[{ value: 'short', label: 'Short' }, { value: 'medium', label: 'Medium' }, { value: 'long', label: 'Detailed' }]} />
       <AiBox label="Your Text" placeholder="Yahan lamba paragraph paste karo..." button="Summarize Now" loading={loading} result={data} filename="summary.txt" onRun={(t) => run({ task: 'summarize', text: t, length: len })} />
     </Card>
