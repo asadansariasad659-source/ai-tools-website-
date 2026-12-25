@@ -1,0 +1,45 @@
+"use client"
+import { useState } from "react"
+const TYPES=["Story","Essay"]
+const TONES=["Emotional","Funny","Formal","Motivational","Inspirational","Sad","Adventure"]
+const COUNTS=[200,500,1000]
+const INTROS_STORY=[
+"Once upon a time, there was a story about {TOPIC} that changed everything. It began on an ordinary day, but nothing about that day stayed ordinary for long.",
+"Everyone remembers the day {TOPIC} changed their life forever. It did not start with a big event. It started with a small moment that nobody noticed at first.",
+"In a small town, where everyone knew each other, {TOPIC} became the most talked about story. Nobody expected what happened next."
+]
+const INTROS_ESSAY=[
+"{TOPIC} is one of the most important topics in our life. In this essay, we will discuss its meaning, its importance, and why it matters for everyone.",
+"Today, we will talk about {TOPIC}. It is a topic that affects students, families, and society. Let us understand it in simple and clear words.",
+"When we think about {TOPIC}, many questions come to our mind. What is it? Why is it important? And how does it change our life? This essay will answer all these questions."
+]
+const BODYS_STORY=[
+"The main character faced a big challenge related to {TOPIC}. At first, it felt impossible. Friends doubted, time was short, and fear kept growing. But with courage, patience, and a clear plan, things slowly started to change.",
+"Every day brought a new lesson. Sometimes there was success, sometimes there was failure. But each failure taught something new. The character learned that success is not about never falling, it is about standing up again every time.",
+"In the middle of the journey, a surprising twist happened. A small decision about {TOPIC} turned into a big lesson. It taught the value of honesty, hard work, and never giving up, even when the world says you cannot do it.",
+"People around started to notice the change. Some supported, some laughed, and some waited for failure. But the character did not stop. With strong belief and daily effort, the impossible started to look possible.",
+"The hardest day came when everything seemed lost. There was no hope, no support, and no clear way forward. But in that dark moment, one small act of kindness and one brave decision changed the whole story about {TOPIC}."
+]
+const BODYS_ESSAY=[
+"First of all, we must understand what {TOPIC} really means. It is not just a word. It is an idea, a feeling, and a part of our daily life. It affects how we think, how we behave, and how we treat other people.",
+"Secondly, {TOPIC} is very important for students. A good student understands its value. It helps in studies, in exams, and in building a good character. A student who follows it always moves forward in life.",
+"Moreover, {TOPIC} is important for our family and society. When everyone in a family understands it, there is love, respect, and peace. When society follows it, there is progress, unity, and success for everyone.",
+"In addition, there are many examples in history that show the power of {TOPIC}. Great leaders, great teachers, and great people all followed it. They faced problems, but they never gave up because they believed in it.",
+"On the other hand, if we ignore {TOPIC}, we face many problems. Life becomes difficult, relations become weak, and success becomes far away. That is why we must always give importance to it in our life."
+]
+const ENDS_STORY=[
+"In the end, {TOPIC} became more than just a memory. It became a lesson for life. The story reminds us that every ending is a new beginning, and every challenge makes us stronger.",
+"Finally, the story of {TOPIC} ended with a beautiful lesson. True success comes to those who never give up, who help others, and who believe in themselves even in hard times.",
+"And that is how the story of {TOPIC} ended. Not with sadness, but with hope. A hope that tomorrow will be better, and every dream can come true with hard work."
+]
+const ENDS_ESSAY=[
+"In conclusion, {TOPIC} is very important for every person. We should understand it, follow it, and teach it to others. If we do this, our life will become better and our future will become bright.",
+"To sum up, {TOPIC} is the key to success and happiness. Let us promise today that we will follow it in our life, in our studies, and in our work. This small promise can change our whole life.",
+"Finally, we can say that {TOPIC} is not just a topic for an essay. It is a lesson for life. Those who understand it, succeed. Those who ignore it, regret later."
+]
+export default function Page(){
+const [topic,setTopic]=useState("My Best Friend"); const [type,setType]=useState("Story"); const [tone,setTone]=useState("Emotional"); const [count,setCount]=useState(500); const [out,setOut]=useState(""); const [words,setWords]=useState(0); const [copied,setCopied]=useState(false)
+const gen=()=>{ const t=topic.trim()||"My Best Friend"; const isStory=type==="Story"; const intros=isStory?INTROS_STORY:INTROS_ESSAY; const bodys=isStory?BODYS_STORY:BODYS_ESSAY; const ends=isStory?ENDS_STORY:ENDS_ESSAY; let paras=[]; const intro=intros[Math.floor(Math.random()*intros.length)].replaceAll("{TOPIC}",t); paras.push(intro); let idx=0; let used=new Set(); while(paras.join(" ").split(" ").length < count-60){ let b=bodys[idx % bodys.length].replaceAll("{TOPIC}",t); if(tone==="Funny") b=b+" It was funny, strange, and full of laughter. Everyone smiled when they heard it."; if(tone==="Motivational"||tone==="Inspirational") b=b+" This proves that with strong willpower, anyone can achieve anything."; if(tone==="Sad") b=b+" There was sadness too, but sadness made the heart stronger."; if(tone==="Adventure") b=b+" It was full of adventure, risk, and excitement. Every moment felt like a new journey."; if(tone==="Formal") b=b+" This clearly shows the importance and value of this topic in a proper way."; paras.push(b); idx++; if(idx>12) break } paras.push(ends[Math.floor(Math.random()*ends.length)].replaceAll("{TOPIC}",t)); let text=`Title: ${t}\nType: ${type} - Tone: ${tone}\n\n`+paras.join("\n\n"); let w=text.split(/\s+/).length; while(w<count){ text+=` This story about ${t} also teaches us to be kind, honest, and patient in every situation. Life gives us many chances, and we must use them with wisdom and courage.`; w=text.split(/\s+/).length; if(w>count+40) break } setOut(text); setWords(text.split(/\s+/).length) }
+const copy=()=>{ navigator.clipboard.writeText(out); setCopied(true); setTimeout(()=>setCopied(false),2000) }
+const dl=()=>{ const blob=new Blob([out],{type:"text/plain"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=`${topic.replace(/[^a-z0-9]/gi,"-")}-${type}.txt`; a.click(); URL.revokeObjectURL(url) }
+return (<div className="max-w-4xl mx-auto px-4 py-6"><div className="bg-gradient-to-r from-indigo-600 to-violet-500 text-white rounded-3xl p-5"><h1 className="text-2xl md:text-4xl font-black">AI Story / Essay Writer <span className="text-yellow-300">Pro</span></h1><p className="text-white/85 text-sm mt-1">Write a full story or essay on any topic in seconds.</p></div><div className="bg-white border rounded-3xl p-4 mt-4 shadow space-y-4"><input value={topic} onChange={e=>setTopic(e.target.value)} className="w-full border rounded-full px-4 py-3 text-sm font-bold" placeholder="Enter Topic - My Best Friend" /><div><p className="font-black text-sm">Type</p><div className="flex gap-2 mt-2">{TYPES.map(x=>(<button key={x} onClick={()=>setType(x)} className={`px-4 py-2 rounded-full text-xs font-bold ${type===x?"bg-black text-white":"bg-gray-100"}`}>{x}</button>))}</div></div><div><p className="font-black text-sm">Word Count</p><div className="flex gap-2 mt-2 flex-wrap">{COUNTS.map(x=>(<button key={x} onClick={()=>setCount(x)} className={`px-4 py-2 rounded-full text-xs font-bold ${count===x?"bg-black text-white":"bg-gray-100"}`}>{x} Words</button>))}</div></div><div><p className="font-black text-sm">Tone</p><div className="flex gap-2 mt-2 flex-wrap">{TONES.map(x=>(<button key={x} onClick={()=>setTone(x)} className={`px-3 py-1.5 rounded-full text-xs font-bold ${tone===x?"bg-black text-white":"bg-gray-100"}`}>{x}</button>))}</div></div><button onClick={gen} className="w-full bg-gradient-to-r from-indigo-600 to-violet-500 text-white py-4 rounded-full font-black">Write {type} - FREE</button>{out && <div><div className="flex justify-between items-center"><p className="text-xs font-bold">{words} Words - Target: {count} Words - {words>=count?"Target Reached":""}</p><div className="flex gap-2"><button onClick={copy} className="bg-black text-white px-4 py-1.5 rounded-full text-xs font-bold">{copied?"Copied!":"Copy"}</button><button onClick={dl} className="bg-gray-100 px-4 py-1.5 rounded-full text-xs font-bold">Download .txt</button></div></div><div className="bg-gray-50 rounded-2xl p-4 mt-2 text-sm whitespace-pre-wrap leading-relaxed">{out}</div><div className="w-full bg-gray-200 h-2 rounded-full mt-2"><div className="bg-green-500 h-2 rounded-full" style={{width:Math.min(100,words/count*100)+"%"}}></div></div></div>}</div></div>)}
