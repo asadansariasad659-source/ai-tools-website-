@@ -148,3 +148,14 @@
   background-size: 20px 20px;
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
 }
+
+/* FIX ALL TOOLS DARK MODE - Force Visible Text */
+.dark .bg-white { color: #0f172a !important; background-color: #ffffff !important; }
+.dark .bg-white label, .dark .bg-white p, .dark .bg-white span, .dark .bg-white h1, .dark .bg-white h2, .dark .bg-white h3, .dark .bg-white div { color: #0f172a !important; }
+.dark .bg-white button { color: #0f172a !important; }
+.dark .bg-white .bg-fuchsia-600, .dark .bg-white .bg-purple-600, .dark .bg-white .bg-black, .dark .bg-white .bg-green-600, .dark .bg-white .bg-blue-600, .dark .bg-white .bg-pink-600, .dark .bg-white .bg-gradient-to-r { color: #ffffff !important; }
+.dark .bg-white .bg-fuchsia-600 *, .dark .bg-white .bg-purple-600 *, .dark .bg-white .bg-black *, .dark .bg-white .bg-green-600 *, .dark .bg-white .bg-blue-600 * { color: #ffffff !important; }
+.dark .bg-white .text-white { color: #ffffff !important; }
+.dark .bg-white .text-gray-500, .dark .bg-white .text-gray-400 { color: #64748b !important; }
+.dark .bg-white .bg-gray-100 { color: #0f172a !important; }
+.dark .bg-white input, .dark .bg-white select, .dark .bg-white textarea { color: #0f172a !important; background-color: #ffffff !important; }
