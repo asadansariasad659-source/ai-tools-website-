@@ -1,0 +1,8 @@
+"use client"
+import { useState } from "react"
+export default function Contact() {
+  const [name, setName] = useState(""); const [msg, setMsg] = useState(""); const [sent, setSent] = useState("")
+  const send = () => { if (!name || !msg) { setSent("Please enter your Name and Message!"); return } window.location.href = `mailto:worldaitools@gmail.com?subject=Contact from ${name}&body=${encodeURIComponent(msg)}`; setSent("Thanks! Your Email App Is Open - Press Send!") }
+  const inp = "w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-black outline-none"
+  return (<div className="min-h-screen bg-gray-50 pb-20"><div className="bg-black text-white px-4 py-8 text-center"><h1 className="text-2xl font-black">Contact Us</h1><p className="text-xs opacity-70 mt-1">Any Question, Suggestion Or New Tool Idea? Tell Us!</p></div><div className="max-w-xl mx-auto p-4"><div className="bg-white rounded-2xl shadow p-5 space-y-3"><input className={inp} value={name} onChange={e => setName(e.target.value)} placeholder="Your Name" /><input className={inp} placeholder="Your Email - Optional" /><textarea className={inp} rows={5} value={msg} onChange={e => setMsg(e.target.value)} placeholder="Write Your Message - Which Tool Do You Need? What Is The Issue?" /><button onClick={send} className="w-full bg-black text-white py-3 rounded-full font-bold text-sm">Send Message - FREE</button>{sent && <p className="text-center text-xs font-bold text-green-600">{sent}</p>}<div className="text-center text-sm text-gray-600"><p>Email: worldaitools@gmail.com</p><p>Serving Users Worldwide</p><p>Reply Within 24 Hours</p></div></div></div></div>)
+}
