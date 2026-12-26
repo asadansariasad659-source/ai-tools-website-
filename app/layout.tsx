@@ -50,7 +50,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${bricolage.variable} bg-background`}>
+    <html><head><meta name="monetag" content="b083582de030707cd14eaed4bcb29e99" /></head> lang="en" suppressHydrationWarning className={`${jakarta.variable} ${bricolage.variable} bg-background`}>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
         {adsenseClient && (
           <Script
