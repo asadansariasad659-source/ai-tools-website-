@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
   alternates: { canonical: '/' },
   verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
-  other: adsenseClient ? { 'google-adsense-account': adsenseClient } : undefined,
+  other: { monetag: "b083582de030707cd14eaed4bcb29e99" }, adsenseClient ? { 'google-adsense-account': adsenseClient } : undefined,
   icons: {
     icon: [
       { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },
@@ -50,7 +50,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html><head><meta name="monetag" content="b083582de030707cd14eaed4bcb29e99" /></head> lang="en" suppressHydrationWarning className={`${jakarta.variable} ${bricolage.variable} bg-background`}>
+    <html> lang="en" suppressHydrationWarning className={`${jakarta.variable} ${bricolage.variable} bg-background`}>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
         {adsenseClient && (
           <Script
