@@ -1,4 +1,5 @@
-"use client"\n
+"use client"
+
 const PRESETS = [
   { n: "White Studio", type: "Color", v: "#ffffff" },
   { n: "Black Studio", type: "Color", v: "#000000" },
