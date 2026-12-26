@@ -42,7 +42,7 @@ export default function Page() {
     setProgress(20)
     setMsg("AI is loading from Hugging Face... First time 20 sec...")
     try {
-      const mod: any = await import("@huggingface/transformers")
+      const mod: any = await import(/* webpackIgnore: true */ "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js")
       setProgress(50)
       const pipe = await mod.pipeline("image-segmentation", "briaai/RMBG-1.4")
       setProgress(70)
