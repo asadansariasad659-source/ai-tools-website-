@@ -39,41 +39,41 @@ export default function Page() {
   const process = async () => {
     if (!origFile) { setMsg("Please upload a photo first!"); return }
     setLoading(true)
-    setProgress(10)
-    setMsg("AI is analyzing your photo... First time takes 10-20 sec...")
+    setProgress(20)
+    setMsg("AI is loading from Hugging Face... First time 20 sec...")
     try {
-      const mod: any = await import("@imgly/background-removal")
-      setProgress(40)
+      const mod: any = await import("@huggingface/transformers")
+      setProgress(50)
+      const pipe = await mod.pipeline("image-segmentation", "briaai/RMBG-1.4")
+      setProgress(70)
       setMsg("AI is removing background... Please wait...")
-      const smallBlob: any = await new Promise((res) => {
-        const im = new Image()
-        im.src = orig
-        im.onload = () => {
-          const max = 1024
-          let w = im.width, h = im.height
-          if (w > max || h > max) {
-            const s = Math.min(max / w, max / h)
-            w = Math.round(w * s); h = Math.round(h * s)
-          }
-          const cc = document.createElement("canvas")
-          cc.width = w; cc.height = h
-          const cx = cc.getContext("2d") as any
-          cx.drawImage(im, 0, 0, w, h)
-          cc.toBlob((b: any) => res(b), "image/jpeg", 0.92)
-        }
-      })
-      const blob: any = await mod.removeBackground(smallBlob, {
-        model: "isnet_quint8",
-        progress: (key: string, current: number, total: number) => {
-          if (total > 0) { setProgress(Math.round(40 + (current / total) * 50)) }
-        }
-      })
+      const out = await pipe(orig)
+      const mask = out[0].mask
+      const c = document.createElement("canvas")
+      const im = new Image()
+      im.src = orig
+      await new Promise((r) => { im.onload = () => r(1) })
+      c.width = im.width; c.height = im.height
+      const ctx = c.getContext("2d") as any
+      ctx.drawImage(im, 0, 0)
+      const imgData = ctx.getImageData(0, 0, c.width, c.height)
+      const mCanvas = document.createElement("canvas")
+      mCanvas.width = mask.width; mCanvas.height = mask.height
+      const mCtx = mCanvas.getContext("2d") as any
+      const mImg = await createImageBitmap(mask)
+      mCtx.drawImage(mImg, 0, 0, c.width, c.height)
+      const mData = mCtx.getImageData(0, 0, c.width, c.height)
+      for (let i = 0; i < imgData.data.length; i += 4) {
+        imgData.data[i + 3] = mData.data[i]
+      }
+      ctx.putImageData(imgData, 0, 0)
+      const blob: any = await new Promise((r) => c.toBlob((b: any) => r(b), "image/png"))
       const url = URL.createObjectURL(blob)
       setResult(url)
       setProgress(100)
       setMsg("AI removed background - Download now - Original Quality!")
     } catch (err) {
-      setMsg("AI failed - " + (err as any)?.message + " - Please tap Remove again, 2nd time it works!")
+      setMsg("AI failed - " + (err as any)?.message)
     }
     setLoading(false)
   }
