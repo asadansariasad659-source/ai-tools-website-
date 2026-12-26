@@ -37,14 +37,14 @@ export default function Page() {
     r.readAsDataURL(f)
   }
   const process = async () => {
-    if (!origFile) { setMsg("Pehle photo upload karo!"); return }
+    if (!origFile) { setMsg("Please upload a photo first!"); return }
     setLoading(true)
     setProgress(10)
-    setMsg("AI Photo ko samajh raha hai... Pehli baar 10-20 sec lagega...")
+    setMsg("AI is analyzing your photo... First time takes 10-20 sec...")
     try {
       const mod: any = await import("@imgly/background-removal")
       setProgress(40)
-      setMsg("AI Background kaat raha hai... Wait...")
+      setMsg("AI is removing background... Please wait...")
       const blob: any = await mod.removeBackground(origFile, {
         progress: (key: string, current: number, total: number) => {
           if (total > 0) { setProgress(Math.round(40 + (current / total) * 50)) }
@@ -53,9 +53,9 @@ export default function Page() {
       const url = URL.createObjectURL(blob)
       setResult(url)
       setProgress(100)
-      setMsg("AI ne Background Kaat diya - Ab Download karo - Quality Original!")
+      setMsg("AI removed background - Download now - Original Quality!")
     } catch (err) {
-      setMsg("AI Fail ho gaya - Dobara try karo ya Net check karo")
+      setMsg("AI failed - Please try again or check your internet")
     }
     setLoading(false)
   }
@@ -120,19 +120,19 @@ export default function Page() {
     <div className="max-w-4xl mx-auto px-4 py-6" style={T}>
       <div className="bg-gradient-to-r from-fuchsia-600 via-purple-600 to-pink-600 text-white rounded-3xl p-5">
         <h1 className="text-2xl md:text-4xl font-black text-white">Background Remover AI ULTRA PRO MAX</h1>
-        <p className="text-white text-sm mt-1">AI Har Photo Pe Kaam Karega - Original Quality - Fast - Free</p>
+        <p className="text-white text-sm mt-1">AI Works On Every Photo - Original Quality - Fast - Free</p>
       </div>
       <div className="bg-white rounded-3xl p-4 shadow mt-4 space-y-4" style={T}>
-        <button onClick={() => (fileRef.current as any)?.click()} className="w-full border-2 border-dashed border-fuchsia-400 rounded-3xl py-6 bg-purple-50 font-black text-black" style={T}>Upload Photo - Tap Here<br /><span className="text-xs font-normal">AI khud bande ko pehchan lega - Color pick karne ki zaroorat nahi</span></button>
+        <button onClick={() => (fileRef.current as any)?.click()} className="w-full border-2 border-dashed border-fuchsia-400 rounded-3xl py-6 bg-purple-50 font-black text-black" style={T}>Upload Photo - Tap Here<br /><span className="text-xs font-normal">AI will auto-detect the person - No need to pick color</span></button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
         {orig ? (<div className="grid grid-cols-2 gap-2"><div><p className="text-xs font-bold text-center mb-1 text-black">Before</p><img src={orig} className="w-full h-48 object-cover rounded-2xl border" /></div><div><p className="text-xs font-bold text-center mb-1 text-black">After - AI Result</p>{result ? (<img src={result} className="w-full h-48 object-contain rounded-2xl bg-gray-200" />) : (<div className="w-full h-48 rounded-2xl bg-gray-100 flex items-center justify-center text-xs font-bold text-black">No Result Yet</div>)}</div></div>) : null}
         {loading ? (<div><div className="w-full bg-gray-200 rounded-full h-3"><div className="bg-fuchsia-600 h-3 rounded-full" style={{ width: progress + "%" }}></div></div><p className="text-xs font-bold text-center mt-1 text-black">AI Processing - {progress}%</p></div>) : null}
-        <div><label className="text-xs font-black text-black">1. Naya Background Type</label><div className="flex gap-1 flex-wrap mt-1"><button onClick={() => setBgType("Color")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Color</button><button onClick={() => setBgType("Blur")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Blur</button><button onClick={() => setBgType("Gradient")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Gradient</button><button onClick={() => setBgType("Transparent")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Transparent</button><button onClick={() => setBgType("Image")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Image</button></div>{bgControls}{bgImage ? (<img src={bgImage} className="w-24 h-16 object-cover rounded-xl mt-2" />) : null}</div>
+        <div><label className="text-xs font-black text-black">1. New Background Type</label><div className="flex gap-1 flex-wrap mt-1"><button onClick={() => setBgType("Color")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Color</button><button onClick={() => setBgType("Blur")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Blur</button><button onClick={() => setBgType("Gradient")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Gradient</button><button onClick={() => setBgType("Transparent")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Transparent</button><button onClick={() => setBgType("Image")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Image</button></div>{bgControls}{bgImage ? (<img src={bgImage} className="w-24 h-16 object-cover rounded-xl mt-2" />) : null}</div>
         <div><label className="text-xs font-black text-black">2. Output Size</label><div className="flex gap-1 flex-wrap mt-1"><button onClick={() => setSize("Original")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Original - Full Quality</button><button onClick={() => setSize("Passport")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Passport 2x2</button><button onClick={() => setSize("Instagram")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Instagram 1:1</button><button onClick={() => setSize("YouTube")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">YouTube 16:9</button></div></div>
         <div className="grid grid-cols-2 gap-3"><label className="flex items-center gap-2 border rounded-full px-3 py-2 text-xs font-bold text-black"><input type="checkbox" checked={shadow} onChange={(e) => setShadow(e.target.checked)} /> Add Shadow</label><label className="flex items-center gap-2 border rounded-full px-3 py-2 text-xs font-bold text-black"><input type="checkbox" checked={flip} onChange={(e) => setFlip(e.target.checked)} /> Flip Horizontal</label></div>
         <div className="grid grid-cols-3 gap-3"><div><label className="text-xs font-bold text-black">Brightness - {brightness}%</label><input type="range" min={50} max={150} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Contrast - {contrast}%</label><input type="range" min={50} max={150} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Saturation - {saturate}%</label><input type="range" min={0} max={200} value={saturate} onChange={(e) => setSaturate(Number(e.target.value))} className="w-full" /></div></div>
         <div className="flex gap-2 items-center"><label className="text-xs font-bold text-black">Rotate:</label><button onClick={() => setRotate(0)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">0</button><button onClick={() => setRotate(90)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">90</button><button onClick={() => setRotate(180)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">180</button><button onClick={() => setRotate(270)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">270</button></div>
-        <button onClick={process} disabled={loading || !orig} className="w-full bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white py-4 rounded-full font-black text-base">{loading ? "AI Kaam Kar Raha Hai... Wait..." : "Remove Background With AI"}</button>
+        <button onClick={process} disabled={loading || !orig} className="w-full bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white py-4 rounded-full font-black text-base">{loading ? "AI is Working... Please Wait..." : "Remove Background With AI"}</button>
         {msg ? (<p className="bg-emerald-50 text-emerald-700 rounded-2xl p-3 text-sm font-bold text-center">{msg}</p>) : null}
         {result ? (<div className="grid grid-cols-2 md:grid-cols-4 gap-2"><button onClick={() => download("png")} className="bg-black text-white py-3 rounded-full font-bold text-sm">Download PNG</button><button onClick={() => download("jpg")} className="bg-gray-100 text-black py-3 rounded-full font-bold text-sm">Download JPG</button><button onClick={() => window.open("https://wa.me/?text=" + encodeURIComponent("Check my photo!"), "_blank")} className="bg-green-600 text-white py-3 rounded-full font-bold text-sm">Share WhatsApp</button><button onClick={() => { setOrig(""); setResult(""); setMsg("") }} className="bg-red-50 text-red-600 py-3 rounded-full font-bold text-sm">Clear</button></div>) : null}
       </div>
