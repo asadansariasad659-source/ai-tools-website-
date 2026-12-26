@@ -49,6 +49,8 @@ export default function Page() {
       setMsg("AI is removing background... Please wait...")
       const out = await pipe(orig)
       const mask = out[0].mask
+      const mw = mask.width, mh = mask.height
+      const mData = mask.data
       const c = document.createElement("canvas")
       const im = new Image()
       im.src = orig
@@ -57,14 +59,16 @@ export default function Page() {
       const ctx = c.getContext("2d") as any
       ctx.drawImage(im, 0, 0)
       const imgData = ctx.getImageData(0, 0, c.width, c.height)
-      const mCanvas = document.createElement("canvas")
-      mCanvas.width = mask.width; mCanvas.height = mask.height
-      const mCtx = mCanvas.getContext("2d") as any
-      const mImg = await createImageBitmap(mask)
-      mCtx.drawImage(mImg, 0, 0, c.width, c.height)
-      const mData = mCtx.getImageData(0, 0, c.width, c.height)
-      for (let i = 0; i < imgData.data.length; i += 4) {
-        imgData.data[i + 3] = mData.data[i]
+      const isGray = mData.length === mw * mh
+      for (let y = 0; y < c.height; y++) {
+        for (let x = 0; x < c.width; x++) {
+          const mx = Math.min(mw - 1, Math.floor(x * mw / c.width))
+          const my = Math.min(mh - 1, Math.floor(y * mh / c.height))
+          const mi = my * mw + mx
+          const alpha = isGray ? mData[mi] : mData[mi * 4]
+          const idx = (y * c.width + x) * 4
+          imgData.data[idx + 3] = alpha
+        }
       }
       ctx.putImageData(imgData, 0, 0)
       const blob: any = await new Promise((r) => c.toBlob((b: any) => r(b), "image/png"))
