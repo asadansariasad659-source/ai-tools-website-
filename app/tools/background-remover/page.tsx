@@ -4,18 +4,29 @@ export default function Page() {
   const [orig, setOrig] = useState("")
   const [origFile, setOrigFile] = useState(null as any)
   const [result, setResult] = useState("")
+  const [preview, setPreview] = useState("")
   const [bgType, setBgType] = useState("Color")
-  const [bgColor, setBgColor] = useState("#3b82f6")
+  const [bgColor, setBgColor] = useState("#facc15")
   const [bgColor2, setBgColor2] = useState("#ec4899")
   const [bgImage, setBgImage] = useState("")
   const [blur, setBlur] = useState(10)
   const [size, setSize] = useState("Original")
-  const [shadow, setShadow] = useState(false)
+  const [shadow, setShadow] = useState(true)
+  const [shadowBlur, setShadowBlur] = useState(20)
+  const [shadowY, setShadowY] = useState(10)
   const [brightness, setBrightness] = useState(100)
   const [contrast, setContrast] = useState(100)
   const [saturate, setSaturate] = useState(100)
   const [flip, setFlip] = useState(false)
   const [rotate, setRotate] = useState(0)
+  const [scale, setScale] = useState(100)
+  const [posX, setPosX] = useState(0)
+  const [posY, setPosY] = useState(0)
+  const [opacity, setOpacity] = useState(100)
+  const [border, setBorder] = useState(0)
+  const [borderColor, setBorderColor] = useState("#ffffff")
+  const [radius, setRadius] = useState(0)
+  const [fit, setFit] = useState("Fit")
   const [msg, setMsg] = useState("")
   const [loading, setLoading] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -26,7 +37,7 @@ export default function Page() {
     if (!f) return
     setOrigFile(f)
     const r = new FileReader()
-    r.onload = () => { setOrig(r.result as string); setResult(""); setMsg(""); setProgress(0) }
+    r.onload = () => { setOrig(r.result as string); setResult(""); setPreview(""); setMsg(""); setProgress(0) }
     r.readAsDataURL(f)
   }
   const onBgFile = (e: any) => {
@@ -40,14 +51,26 @@ export default function Page() {
     if (!origFile) { setMsg("Please upload a photo first!"); return }
     setLoading(true)
     setProgress(20)
-    setMsg("AI is loading from Hugging Face... First time 20 sec...")
+    setMsg("AI is loading... First time 20 sec, next time 5-10 sec - Model saved in browser!")
     try {
       const mod: any = await import(/* webpackIgnore: true */ "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js")
       setProgress(50)
-      const pipe = await mod.pipeline("image-segmentation", "briaai/RMBG-1.4")
+      const pipe = await mod.pipeline("image-segmentation", "briaai/RMBG-1.4", { dtype: "q8" })
       setProgress(70)
       setMsg("AI is removing background... Please wait...")
-      const out = await pipe(orig)
+      let smallOrig = orig
+      const tmpIm = new Image()
+      tmpIm.src = orig
+      await new Promise((r) => { tmpIm.onload = () => r(1) })
+      if (tmpIm.width > 768) {
+        const sc = 768 / tmpIm.width
+        const tc = document.createElement("canvas")
+        tc.width = Math.round(tmpIm.width * sc); tc.height = Math.round(tmpIm.height * sc)
+        const tctx = tc.getContext("2d") as any
+        tctx.drawImage(tmpIm, 0, 0, tc.width, tc.height)
+        smallOrig = tc.toDataURL("image/jpeg", 0.85)
+      }
+      const out = await pipe(smallOrig)
       const mask = out[0].mask
       const mw = mask.width, mh = mask.height
       const mData = mask.data
@@ -73,9 +96,9 @@ export default function Page() {
       ctx.putImageData(imgData, 0, 0)
       const blob: any = await new Promise((r) => c.toBlob((b: any) => r(b), "image/png"))
       const url = URL.createObjectURL(blob)
-      setResult(url)
+      setResult(url); setPreview("")
       setProgress(100)
-      setMsg("AI removed background - Download now - Original Quality!")
+      setMsg("AI removed background - Now customize and Download in HD!")
     } catch (err) {
       setMsg("AI failed - " + (err as any)?.message)
     }
@@ -93,19 +116,33 @@ export default function Page() {
         if (size === "Passport") { w = 600; h = 600 }
         if (size === "Instagram") { w = 1080; h = 1080 }
         if (size === "YouTube") { w = 1280; h = 720 }
+        if (size === "WhatsApp DP") { w = 1080; h = 1080 }
+        if (size === "Facebook Cover") { w = 1920; h = 1080 }
         c.width = w; c.height = h
         const ctx = c.getContext("2d") as any
         const drawFg = () => {
-          const scale = Math.min(w / fg.width, h / fg.height)
-          const dw = fg.width * scale, dh = fg.height * scale
+          let baseScale = 1
+          if (fit === "Fit") { baseScale = Math.min(w / fg.width, h / fg.height) }
+          if (fit === "Fill") { baseScale = Math.max(w / fg.width, h / fg.height) }
+          const s = baseScale * (scale / 100)
+          const dw = fg.width * s, dh = fg.height * s
+          const cx = w / 2 + (posX / 100) * w
+          const cy = h / 2 + (posY / 100) * h
           ctx.filter = "brightness(" + brightness + "%) contrast(" + contrast + "%) saturate(" + saturate + "%)"
-          if (shadow) { ctx.shadowColor = "rgba(0,0,0,0.4)"; ctx.shadowBlur = 20; ctx.shadowOffsetY = 10 }
+          ctx.globalAlpha = opacity / 100
+          if (shadow) { ctx.shadowColor = "rgba(0,0,0,0.4)"; ctx.shadowBlur = shadowBlur; ctx.shadowOffsetY = shadowY }
           ctx.save()
-          if (flip) { ctx.translate(w, 0); ctx.scale(-1, 1) }
-          if (rotate) { ctx.translate(w / 2, h / 2); ctx.rotate(rotate * Math.PI / 180); ctx.translate(-w / 2, -h / 2) }
-          ctx.drawImage(fg, (w - dw) / 2, (h - dh) / 2, dw, dh)
+          ctx.translate(cx, cy)
+          if (flip) { ctx.scale(-1, 1) }
+          if (rotate) { ctx.rotate(rotate * Math.PI / 180) }
+          if (radius > 0) { ctx.beginPath(); ctx.roundRect(-dw / 2, -dh / 2, dw, dh, radius); ctx.clip() }
+          ctx.drawImage(fg, -dw / 2, -dh / 2, dw, dh)
           ctx.restore()
-          res(c.toDataURL(format === "png" ? "image/png" : "image/jpeg", 0.95))
+          ctx.globalAlpha = 1
+          ctx.filter = "none"
+          ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0
+          if (border > 0) { ctx.strokeStyle = borderColor; ctx.lineWidth = border; ctx.strokeRect(0, 0, w, h) }
+          res(c.toDataURL(format === "png" ? "image/png" : format === "webp" ? "image/webp" : "image/jpeg", 1.0))
         }
         if (bgType === "Color") { ctx.fillStyle = bgColor; ctx.fillRect(0, 0, w, h); drawFg() }
         else if (bgType === "Gradient") { const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, bgColor); g.addColorStop(1, bgColor2); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); drawFg() }
@@ -115,18 +152,19 @@ export default function Page() {
       }
     })
   }
+  const applyPreview = async () => { const u = await getFinal("png"); setPreview(u); setMsg("Preview Updated - Now Download in HD!") }
   const download = async (format: string) => {
     const url = await getFinal(format)
     if (!url) return
     const a = document.createElement("a")
     a.href = url
-    a.download = "background-removed." + format
+    a.download = "background-removed-hd." + format
     a.click()
-    setMsg("Downloaded " + format.toUpperCase() + " - Original Quality!")
+    setMsg("Downloaded " + format.toUpperCase() + " - Full HD Original Quality!")
   }
   let bgControls: any = null
   if (bgType === "Color") {
-    bgControls = (<div className="mt-2"><div className="flex gap-2 flex-wrap"><button onClick={() => setBgColor("#ffffff")} className="px-3 py-2 rounded-full text-xs font-bold border bg-white text-black">White</button><button onClick={() => setBgColor("#000000")} className="px-3 py-2 rounded-full text-xs font-bold border bg-black text-white">Black</button><button onClick={() => setBgColor("#3b82f6")} className="px-3 py-2 rounded-full text-xs font-bold bg-blue-500 text-white">Blue</button><button onClick={() => setBgColor("#22c55e")} className="px-3 py-2 rounded-full text-xs font-bold bg-green-500 text-white">Green</button><button onClick={() => setBgColor("#ef4444")} className="px-3 py-2 rounded-full text-xs font-bold bg-red-500 text-white">Red</button><button onClick={() => setBgColor("#ec4899")} className="px-3 py-2 rounded-full text-xs font-bold bg-pink-500 text-white">Pink</button><button onClick={() => setBgColor("#eab308")} className="px-3 py-2 rounded-full text-xs font-bold bg-yellow-500 text-white">Yellow</button></div><div className="flex items-center gap-2 mt-2"><label className="text-xs font-bold text-black">Custom:</label><input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} /></div></div>)
+    bgControls = (<div className="mt-2"><div className="flex gap-2 flex-wrap"><button onClick={() => setBgColor("#ffffff")} className="px-3 py-2 rounded-full text-xs font-bold border bg-white text-black">White</button><button onClick={() => setBgColor("#000000")} className="px-3 py-2 rounded-full text-xs font-bold border bg-black text-white">Black</button><button onClick={() => setBgColor("#facc15")} className="px-3 py-2 rounded-full text-xs font-bold bg-yellow-400 text-black">Yellow</button><button onClick={() => setBgColor("#3b82f6")} className="px-3 py-2 rounded-full text-xs font-bold bg-blue-500 text-white">Blue</button><button onClick={() => setBgColor("#22c55e")} className="px-3 py-2 rounded-full text-xs font-bold bg-green-500 text-white">Green</button><button onClick={() => setBgColor("#ef4444")} className="px-3 py-2 rounded-full text-xs font-bold bg-red-500 text-white">Red</button><button onClick={() => setBgColor("#ec4899")} className="px-3 py-2 rounded-full text-xs font-bold bg-pink-500 text-white">Pink</button><button onClick={() => setBgColor("#8b5cf6")} className="px-3 py-2 rounded-full text-xs font-bold bg-violet-500 text-white">Purple</button></div><div className="flex items-center gap-2 mt-2"><label className="text-xs font-bold text-black">Custom:</label><input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} /></div></div>)
   }
   if (bgType === "Blur") {
     bgControls = (<div className="mt-2"><label className="text-xs font-bold text-black">Blur - {blur}px</label><input type="range" min={0} max={30} value={blur} onChange={(e) => setBlur(Number(e.target.value))} className="w-full" /></div>)
@@ -141,22 +179,24 @@ export default function Page() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-6" style={T}>
       <div className="bg-gradient-to-r from-fuchsia-600 via-purple-600 to-pink-600 text-white rounded-3xl p-5">
-        <h1 className="text-2xl md:text-4xl font-black text-white">Background Remover AI ULTRA PRO MAX</h1>
-        <p className="text-white text-sm mt-1">AI Works On Every Photo - Original Quality - Fast - Free</p>
+        <h1 className="text-2xl md:text-4xl font-black text-white">Background Remover AI - PRO MAX</h1>
+        <p className="text-white text-sm mt-1">AI Works On Every Photo - Original Quality - Fast - Free - HD</p>
       </div>
       <div className="bg-white rounded-3xl p-4 shadow mt-4 space-y-4" style={T}>
         <button onClick={() => (fileRef.current as any)?.click()} className="w-full border-2 border-dashed border-fuchsia-400 rounded-3xl py-6 bg-purple-50 font-black text-black" style={T}>Upload Photo - Tap Here<br /><span className="text-xs font-normal">AI will auto-detect the person - No need to pick color</span></button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-        {orig ? (<div className="grid grid-cols-2 gap-2"><div><p className="text-xs font-bold text-center mb-1 text-black">Before</p><img src={orig} className="w-full h-48 object-cover rounded-2xl border" /></div><div><p className="text-xs font-bold text-center mb-1 text-black">After - AI Result</p>{result ? (<img src={result} className="w-full h-48 object-contain rounded-2xl bg-gray-200" />) : (<div className="w-full h-48 rounded-2xl bg-gray-100 flex items-center justify-center text-xs font-bold text-black">No Result Yet</div>)}</div></div>) : null}
+        {orig ? (<div className="grid grid-cols-2 gap-2"><div><p className="text-xs font-bold text-center mb-1 text-black">Before</p><img src={orig} className="w-full h-48 object-cover rounded-2xl border" /></div><div><p className="text-xs font-bold text-center mb-1 text-black">After - Preview</p>{preview || result ? (<img src={preview || result} className="w-full h-48 object-contain rounded-2xl bg-gray-200" />) : (<div className="w-full h-48 rounded-2xl bg-gray-100 flex items-center justify-center text-xs font-bold text-black">No Result Yet</div>)}</div></div>) : null}
         {loading ? (<div><div className="w-full bg-gray-200 rounded-full h-3"><div className="bg-fuchsia-600 h-3 rounded-full" style={{ width: progress + "%" }}></div></div><p className="text-xs font-bold text-center mt-1 text-black">AI Processing - {progress}%</p></div>) : null}
         <div><label className="text-xs font-black text-black">1. New Background Type</label><div className="flex gap-1 flex-wrap mt-1"><button onClick={() => setBgType("Color")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Color</button><button onClick={() => setBgType("Blur")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Blur</button><button onClick={() => setBgType("Gradient")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Gradient</button><button onClick={() => setBgType("Transparent")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Transparent</button><button onClick={() => setBgType("Image")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Image</button></div>{bgControls}{bgImage ? (<img src={bgImage} className="w-24 h-16 object-cover rounded-xl mt-2" />) : null}</div>
-        <div><label className="text-xs font-black text-black">2. Output Size</label><div className="flex gap-1 flex-wrap mt-1"><button onClick={() => setSize("Original")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Original - Full Quality</button><button onClick={() => setSize("Passport")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Passport 2x2</button><button onClick={() => setSize("Instagram")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Instagram 1:1</button><button onClick={() => setSize("YouTube")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">YouTube 16:9</button></div></div>
-        <div className="grid grid-cols-2 gap-3"><label className="flex items-center gap-2 border rounded-full px-3 py-2 text-xs font-bold text-black"><input type="checkbox" checked={shadow} onChange={(e) => setShadow(e.target.checked)} /> Add Shadow</label><label className="flex items-center gap-2 border rounded-full px-3 py-2 text-xs font-bold text-black"><input type="checkbox" checked={flip} onChange={(e) => setFlip(e.target.checked)} /> Flip Horizontal</label></div>
-        <div className="grid grid-cols-3 gap-3"><div><label className="text-xs font-bold text-black">Brightness - {brightness}%</label><input type="range" min={50} max={150} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Contrast - {contrast}%</label><input type="range" min={50} max={150} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Saturation - {saturate}%</label><input type="range" min={0} max={200} value={saturate} onChange={(e) => setSaturate(Number(e.target.value))} className="w-full" /></div></div>
-        <div className="flex gap-2 items-center"><label className="text-xs font-bold text-black">Rotate:</label><button onClick={() => setRotate(0)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">0</button><button onClick={() => setRotate(90)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">90</button><button onClick={() => setRotate(180)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">180</button><button onClick={() => setRotate(270)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">270</button></div>
+        <div><label className="text-xs font-black text-black">2. Output Size - HD</label><div className="flex gap-1 flex-wrap mt-1"><button onClick={() => setSize("Original")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Original - Full Quality</button><button onClick={() => setSize("Passport")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Passport 600x600</button><button onClick={() => setSize("Instagram")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Instagram 1080x1080</button><button onClick={() => setSize("WhatsApp DP")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">WhatsApp DP</button><button onClick={() => setSize("YouTube")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">YouTube 1280x720</button><button onClick={() => setSize("Facebook Cover")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Facebook Cover</button></div></div>
+        <div><label className="text-xs font-black text-black">3. Position & Zoom</label><div className="grid grid-cols-3 gap-3 mt-1"><div><label className="text-xs font-bold text-black">Zoom - {scale}%</label><input type="range" min={50} max={150} value={scale} onChange={(e) => setScale(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Left / Right - {posX}</label><input type="range" min={-40} max={40} value={posX} onChange={(e) => setPosX(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Up / Down - {posY}</label><input type="range" min={-40} max={40} value={posY} onChange={(e) => setPosY(Number(e.target.value))} className="w-full" /></div></div><div className="flex gap-1 flex-wrap mt-2"><button onClick={() => { setPosX(0); setPosY(0); setScale(100) }} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Center</button><button onClick={() => setFit("Fit")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Fit - Full Person</button><button onClick={() => setFit("Fill")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Fill - Full Frame</button></div></div>
+        <div><label className="text-xs font-black text-black">4. Style - Shadow, Border, Opacity, Corners</label><div className="grid grid-cols-2 gap-3 mt-1"><label className="flex items-center gap-2 border rounded-full px-3 py-2 text-xs font-bold text-black"><input type="checkbox" checked={shadow} onChange={(e) => setShadow(e.target.checked)} /> Shadow ON</label><label className="flex items-center gap-2 border rounded-full px-3 py-2 text-xs font-bold text-black"><input type="checkbox" checked={flip} onChange={(e) => setFlip(e.target.checked)} /> Flip Horizontal</label></div><div className="grid grid-cols-3 gap-3 mt-2"><div><label className="text-xs font-bold text-black">Shadow Blur - {shadowBlur}</label><input type="range" min={0} max={50} value={shadowBlur} onChange={(e) => setShadowBlur(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Shadow Down - {shadowY}</label><input type="range" min={0} max={30} value={shadowY} onChange={(e) => setShadowY(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Opacity - {opacity}%</label><input type="range" min={30} max={100} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} className="w-full" /></div></div><div className="grid grid-cols-2 gap-3 mt-2"><div><label className="text-xs font-bold text-black">Border - {border}px</label><input type="range" min={0} max={20} value={border} onChange={(e) => setBorder(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Rounded Corners - {radius}</label><input type="range" min={0} max={80} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="w-full" /></div></div><div className="flex items-center gap-2 mt-2"><label className="text-xs font-bold text-black">Border Color:</label><input type="color" value={borderColor} onChange={(e) => setBorderColor(e.target.value)} /></div></div>
+        <div><label className="text-xs font-black text-black">5. Filters - Quality Safe</label><div className="grid grid-cols-3 gap-3 mt-1"><div><label className="text-xs font-bold text-black">Brightness - {brightness}%</label><input type="range" min={50} max={150} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Contrast - {contrast}%</label><input type="range" min={50} max={150} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Saturation - {saturate}%</label><input type="range" min={0} max={200} value={saturate} onChange={(e) => setSaturate(Number(e.target.value))} className="w-full" /></div></div></div>
+        <div className="flex gap-2 items-center"><label className="text-xs font-bold text-black">Rotate:</label><button onClick={() => setRotate(0)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">0</button><button onClick={() => setRotate(90)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">90</button><button onClick={() => setRotate(180)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">180</button><button onClick={() => setRotate(270)} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">270</button><button onClick={() => { setBrightness(100); setContrast(100); setSaturate(100); setScale(100); setPosX(0); setPosY(0); setRotate(0); setBorder(0); setRadius(0) }} className="px-3 py-2 rounded-full text-xs font-bold bg-red-50 text-red-600">Reset All</button></div>
         <button onClick={process} disabled={loading || !orig} className="w-full bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white py-4 rounded-full font-black text-base">{loading ? "AI is Working... Please Wait..." : "Remove Background With AI"}</button>
         {msg ? (<p className="bg-emerald-50 text-emerald-700 rounded-2xl p-3 text-sm font-bold text-center">{msg}</p>) : null}
-        {result ? (<div className="grid grid-cols-2 md:grid-cols-4 gap-2"><button onClick={() => download("png")} className="bg-black text-white py-3 rounded-full font-bold text-sm">Download PNG</button><button onClick={() => download("jpg")} className="bg-gray-100 text-black py-3 rounded-full font-bold text-sm">Download JPG</button><button onClick={() => window.open("https://wa.me/?text=" + encodeURIComponent("Check my photo!"), "_blank")} className="bg-green-600 text-white py-3 rounded-full font-bold text-sm">Share WhatsApp</button><button onClick={() => { setOrig(""); setResult(""); setMsg("") }} className="bg-red-50 text-red-600 py-3 rounded-full font-bold text-sm">Clear</button></div>) : null}
+        {result ? (<button onClick={applyPreview} className="w-full bg-blue-600 text-white py-3 rounded-full font-bold text-sm">Apply All Changes - Show Preview</button>) : null}
+        {result ? (<div className="grid grid-cols-2 md:grid-cols-4 gap-2"><button onClick={() => download("png")} className="bg-black text-white py-3 rounded-full font-bold text-sm">Download PNG - HD</button><button onClick={() => download("jpg")} className="bg-gray-100 text-black py-3 rounded-full font-bold text-sm">Download JPG - HD</button><button onClick={() => download("webp")} className="bg-purple-100 text-purple-700 py-3 rounded-full font-bold text-sm">Download WebP - HD</button><button onClick={() => { setOrig(""); setResult(""); setPreview(""); setMsg("") }} className="bg-red-50 text-red-600 py-3 rounded-full font-bold text-sm">Clear</button></div>) : null}
       </div>
     </div>
   )
