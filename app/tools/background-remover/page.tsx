@@ -209,21 +209,35 @@ export default function Page() {
         }
         if (bgType === "Color") { ctx.fillStyle = bgColor; ctx.fillRect(0, 0, w, h); drawFg() }
         else if (bgType === "Gradient") { const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, bgColor); g.addColorStop(1, bgColor2); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); drawFg() }
-        else if (bgType === "Image" && bgImage) { const bi = new Image(); bi.src = bgImage; bi.onload = () => { ctx.drawImage(bi, 0, 0, w, h); drawFg() } }
-        else if (bgType === "Blur" && orig) { const oi = new Image(); oi.src = orig; oi.onload = () => { ctx.filter = "blur(" + blur + "px)"; ctx.drawImage(oi, 0, 0, w, h); ctx.filter = "none"; drawFg() } }
+        else if (bgType === "Image" && bgImage) { const bi = new Image(); bi.crossOrigin = "anonymous"; bi.src = bgImage; bi.onload = () => { ctx.drawImage(bi, 0, 0, w, h); drawFg() } }
+        else if (bgType === "Blur" && orig) { const oi = new Image(); oi.crossOrigin = "anonymous"; oi.src = orig; oi.onload = () => { ctx.filter = "blur(" + blur + "px)"; ctx.drawImage(oi, 0, 0, w, h); ctx.filter = "none"; drawFg() } }
         else { drawFg() }
       }
     })
   }
   const applyPreview = async () => { const u = await getFinal("png"); setPreview(u); setMsg("Preview Updated - Now Download in HD!") }
   const download = async (format: string) => {
-    const url = await getFinal(format)
-    if (!url) return
-    const a = document.createElement("a")
-    a.href = url
-    a.download = "background-removed-hd." + format
-    a.click()
-    setMsg("Downloaded " + format.toUpperCase() + " - Full HD Original Quality!")
+    try {
+      const url = await getFinal(format)
+      if (!url) return
+      const a = document.createElement("a")
+      a.href = url
+      a.download = "background-removed-hd." + format
+      a.click()
+      setMsg("Downloaded " + format.toUpperCase() + " - Full HD Original Quality!")
+      return
+    } catch (e) {
+      if (preview) {
+        const a = document.createElement("a")
+        a.href = preview
+        a.download = "background-removed-hd." + format
+        a.click()
+        setMsg("Downloaded from Preview - HD!")
+        return
+      }
+      setMsg("Download blocked by background image - Please use Color / Gradient background or Upload your own image!")
+    }
+    return
   }
   let bgControls: any = null
   if (bgType === "Color") {
