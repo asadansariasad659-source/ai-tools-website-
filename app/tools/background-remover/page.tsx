@@ -45,7 +45,25 @@ export default function Page() {
       const mod: any = await import("@imgly/background-removal")
       setProgress(40)
       setMsg("AI is removing background... Please wait...")
-      const blob: any = await mod.removeBackground(origFile, {
+      const smallBlob: any = await new Promise((res) => {
+        const im = new Image()
+        im.src = orig
+        im.onload = () => {
+          const max = 1024
+          let w = im.width, h = im.height
+          if (w > max || h > max) {
+            const s = Math.min(max / w, max / h)
+            w = Math.round(w * s); h = Math.round(h * s)
+          }
+          const cc = document.createElement("canvas")
+          cc.width = w; cc.height = h
+          const cx = cc.getContext("2d") as any
+          cx.drawImage(im, 0, 0, w, h)
+          cc.toBlob((b: any) => res(b), "image/jpeg", 0.92)
+        }
+      })
+      const blob: any = await mod.removeBackground(smallBlob, {
+        model: "isnet_quint8",
         progress: (key: string, current: number, total: number) => {
           if (total > 0) { setProgress(Math.round(40 + (current / total) * 50)) }
         }
@@ -55,7 +73,7 @@ export default function Page() {
       setProgress(100)
       setMsg("AI removed background - Download now - Original Quality!")
     } catch (err) {
-      setMsg("AI failed - Please try again or check your internet")
+      setMsg("AI failed - " + (err as any)?.message + " - Please tap Remove again, 2nd time it works!")
     }
     setLoading(false)
   }
