@@ -1,4 +1,66 @@
-"use client"
+"use client"\n
+const PRESETS = [
+  { n: "White Studio", type: "Color", v: "#ffffff" },
+  { n: "Black Studio", type: "Color", v: "#000000" },
+  { n: "Light Gray", type: "Color", v: "#e5e7eb" },
+  { n: "Dark Gray", type: "Color", v: "#374151" },
+  { n: "Yellow", type: "Color", v: "#facc15" },
+  { n: "Mustard", type: "Color", v: "#eab308" },
+  { n: "Sky Blue", type: "Color", v: "#38bdf8" },
+  { n: "Royal Blue", type: "Color", v: "#2563eb" },
+  { n: "Navy", type: "Color", v: "#1e3a8a" },
+  { n: "Green", type: "Color", v: "#22c55e" },
+  { n: "Dark Green", type: "Color", v: "#14532d" },
+  { n: "Pink", type: "Color", v: "#ec4899" },
+  { n: "Red", type: "Color", v: "#ef4444" },
+  { n: "Purple", type: "Color", v: "#8b5cf6" },
+  { n: "Orange", type: "Color", v: "#f97316" },
+  { n: "Blue-Pink", type: "Gradient", v: "#3b82f6", v2: "#ec4899" },
+  { n: "Purple-Orange", type: "Gradient", v: "#8b5cf6", v2: "#f97316" },
+  { n: "Green-Yellow", type: "Gradient", v: "#22c55e", v2: "#facc15" },
+  { n: "Sunset", type: "Gradient", v: "#f97316", v2: "#ef4444" },
+  { n: "Ocean", type: "Gradient", v: "#06b6d4", v2: "#2563eb" },
+  { n: "Neon Night", type: "Gradient", v: "#0f172a", v2: "#d946ef" },
+  { n: "Aesthetic Pink", type: "Gradient", v: "#f9a8d4", v2: "#c084fc" },
+  { n: "Aesthetic Blue", type: "Gradient", v: "#bae6fd", v2: "#818cf8" },
+  { n: "Gold Luxury", type: "Gradient", v: "#fde68a", v2: "#b45309" },
+  { n: "Black-Gold", type: "Gradient", v: "#000000", v2: "#eab308" },
+  { n: "Mint", type: "Gradient", v: "#a7f3d0", v2: "#38bdf8" },
+  { n: "Peach", type: "Gradient", v: "#fed7aa", v2: "#fda4af" },
+  { n: "Lavender", type: "Gradient", v: "#ddd6fe", v2: "#f0abfc" },
+  { n: "Teal", type: "Gradient", v: "#5eead4", v2: "#0ea5e9" },
+  { n: "Rose", type: "Gradient", v: "#fecdd3", v2: "#fb7185" },
+  { n: "Beach", type: "Image", v: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80" },
+  { n: "Mountain", type: "Image", v: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80" },
+  { n: "Garden", type: "Image", v: "https://images.unsplash.com/photo-1501854140801-50d01698950b?w=800&q=80" },
+  { n: "Sunset Sky", type: "Image", v: "https://images.unsplash.com/photo-1495616811223-4d98c6e9c869?w=800&q=80" },
+  { n: "City Night", type: "Image", v: "https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=800&q=80" },
+  { n: "Dubai City", type: "Image", v: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&q=80" },
+  { n: "Mosque", type: "Image", v: "https://images.unsplash.com/photo-1564769625905-50e93615e769?w=800&q=80" },
+  { n: "Madina", type: "Image", v: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=800&q=80" },
+  { n: "Islamic Arch", type: "Image", v: "https://images.unsplash.com/photo-1542816417-0983c9c9ad53?w=800&q=80" },
+  { n: "Desert", type: "Image", v: "https://images.unsplash.com/photo-1509316785289-025f5b846b35?w=800&q=80" },
+  { n: "Forest", type: "Image", v: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800&q=80" },
+  { n: "Flowers", type: "Image", v: "https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=800&q=80" },
+  { n: "Neon City", type: "Image", v: "https://images.unsplash.com/photo-1533709752211-118fcaf03312?w=800&q=80" },
+  { n: "Office", type: "Image", v: "https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80" },
+  { n: "Library", type: "Image", v: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=800&q=80" },
+  { n: "Coffee Shop", type: "Image", v: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=800&q=80" },
+  { n: "Luxury Home", type: "Image", v: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=80" },
+  { n: "Studio Light", type: "Image", v: "https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=800&q=80" },
+  { n: "Eid Lights", type: "Image", v: "https://images.unsplash.com/photo-1519791883288-dc8bd696e667?w=800&q=80" },
+  { n: "Ajrak Red", type: "Gradient", v: "#7f1d1d", v2: "#ef4444" },
+  { n: "Ajrak Blue", type: "Gradient", v: "#1e3a8a", v2: "#dc2626" },
+  { n: "Sindhi Style", type: "Gradient", v: "#991b1b", v2: "#f59e0b" },
+  { n: "Royal Palace", type: "Image", v: "https://images.unsplash.com/photo-1539037116277-4db20889f2d4?w=800&q=80" },
+  { n: "Sky Clouds", type: "Image", v: "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=800&q=80" },
+  { n: "River", type: "Image", v: "https://images.unsplash.com/photo-1439066615861-d1afb1b9e4b8?w=800&q=80" },
+  { n: "Snow", type: "Image", v: "https://images.unsplash.com/photo-1418985991508-e47386d96a71?w=800&q=80" },
+  { n: "Stadium", type: "Image", v: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&q=80" },
+  { n: "Car Showroom", type: "Image", v: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80" },
+  { n: "Wedding", type: "Image", v: "https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80" }
+]
+
 import { useState, useRef } from "react"
 export default function Page() {
   const [orig, setOrig] = useState("")
@@ -188,6 +250,7 @@ export default function Page() {
         {orig ? (<div className="grid grid-cols-2 gap-2"><div><p className="text-xs font-bold text-center mb-1 text-black">Before</p><img src={orig} className="w-full h-48 object-cover rounded-2xl border" /></div><div><p className="text-xs font-bold text-center mb-1 text-black">After - Preview</p>{preview || result ? (<img src={preview || result} className="w-full h-48 object-contain rounded-2xl bg-gray-200" />) : (<div className="w-full h-48 rounded-2xl bg-gray-100 flex items-center justify-center text-xs font-bold text-black">No Result Yet</div>)}</div></div>) : null}
         {loading ? (<div><div className="w-full bg-gray-200 rounded-full h-3"><div className="bg-fuchsia-600 h-3 rounded-full" style={{ width: progress + "%" }}></div></div><p className="text-xs font-bold text-center mt-1 text-black">AI Processing - {progress}%</p></div>) : null}
         <div><label className="text-xs font-black text-black">1. New Background Type</label><div className="flex gap-1 flex-wrap mt-1"><button onClick={() => setBgType("Color")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Color</button><button onClick={() => setBgType("Blur")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Blur</button><button onClick={() => setBgType("Gradient")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Gradient</button><button onClick={() => setBgType("Transparent")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Transparent</button><button onClick={() => setBgType("Image")} className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Image</button></div>{bgControls}{bgImage ? (<img src={bgImage} className="w-24 h-16 object-cover rounded-xl mt-2" />) : null}</div>
+        <div><label className="text-xs font-black text-black">Trending Backgrounds - 60 - Tap To Apply - No Watermark</label><div className="grid grid-cols-5 md:grid-cols-10 gap-2 mt-2">{PRESETS.map((p: any, i: number) => (<button key={i} onClick={() => { if (p.type === "Color") { setBgColor(p.v); setBgType("Color") } else if (p.type === "Gradient") { setBgColor(p.v); setBgColor2(p.v2); setBgType("Gradient") } else { setBgImage(p.v); setBgType("Image") } }} className="relative aspect-square rounded-xl overflow-hidden border" title={p.n}>{p.type === "Color" ? (<div className="w-full h-full" style={{ background: p.v }}></div>) : p.type === "Gradient" ? (<div className="w-full h-full" style={{ background: "linear-gradient(135deg," + p.v + "," + p.v2 + ")" }}></div>) : (<img src={p.v} className="w-full h-full object-cover" />)}<span className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[8px] font-bold px-1 py-0.5 truncate">{p.n}</span></button>))}</div></div>
         <div><label className="text-xs font-black text-black">2. Output Size - HD</label><div className="flex gap-1 flex-wrap mt-1"><button onClick={() => setSize("Original")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Original - Full Quality</button><button onClick={() => setSize("Passport")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Passport 600x600</button><button onClick={() => setSize("Instagram")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Instagram 1080x1080</button><button onClick={() => setSize("WhatsApp DP")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">WhatsApp DP</button><button onClick={() => setSize("YouTube")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">YouTube 1280x720</button><button onClick={() => setSize("Facebook Cover")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Facebook Cover</button></div></div>
         <div><label className="text-xs font-black text-black">3. Position & Zoom</label><div className="grid grid-cols-3 gap-3 mt-1"><div><label className="text-xs font-bold text-black">Zoom - {scale}%</label><input type="range" min={50} max={150} value={scale} onChange={(e) => setScale(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Left / Right - {posX}</label><input type="range" min={-40} max={40} value={posX} onChange={(e) => setPosX(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Up / Down - {posY}</label><input type="range" min={-40} max={40} value={posY} onChange={(e) => setPosY(Number(e.target.value))} className="w-full" /></div></div><div className="flex gap-1 flex-wrap mt-2"><button onClick={() => { setPosX(0); setPosY(0); setScale(100) }} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Center</button><button onClick={() => setFit("Fit")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Fit - Full Person</button><button onClick={() => setFit("Fill")} className="px-3 py-2 rounded-full text-xs font-bold bg-gray-100 text-black">Fill - Full Frame</button></div></div>
         <div><label className="text-xs font-black text-black">4. Style - Shadow, Border, Opacity, Corners</label><div className="grid grid-cols-2 gap-3 mt-1"><label className="flex items-center gap-2 border rounded-full px-3 py-2 text-xs font-bold text-black"><input type="checkbox" checked={shadow} onChange={(e) => setShadow(e.target.checked)} /> Shadow ON</label><label className="flex items-center gap-2 border rounded-full px-3 py-2 text-xs font-bold text-black"><input type="checkbox" checked={flip} onChange={(e) => setFlip(e.target.checked)} /> Flip Horizontal</label></div><div className="grid grid-cols-3 gap-3 mt-2"><div><label className="text-xs font-bold text-black">Shadow Blur - {shadowBlur}</label><input type="range" min={0} max={50} value={shadowBlur} onChange={(e) => setShadowBlur(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Shadow Down - {shadowY}</label><input type="range" min={0} max={30} value={shadowY} onChange={(e) => setShadowY(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Opacity - {opacity}%</label><input type="range" min={30} max={100} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} className="w-full" /></div></div><div className="grid grid-cols-2 gap-3 mt-2"><div><label className="text-xs font-bold text-black">Border - {border}px</label><input type="range" min={0} max={20} value={border} onChange={(e) => setBorder(Number(e.target.value))} className="w-full" /></div><div><label className="text-xs font-bold text-black">Rounded Corners - {radius}</label><input type="range" min={0} max={80} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="w-full" /></div></div><div className="flex items-center gap-2 mt-2"><label className="text-xs font-bold text-black">Border Color:</label><input type="color" value={borderColor} onChange={(e) => setBorderColor(e.target.value)} /></div></div>
