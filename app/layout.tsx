@@ -35,6 +35,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${bricolage.variable} bg-background`}>
+      <script src="https://quge5.com/88/tag.min.js" data-zone="328283" async data-cfasync="false"></script>
       <body className="font-sans antialiased">
         {adsenseClient ? <Script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`} crossOrigin="anonymous" strategy="afterInteractive" /> : null}
         <Providers>
