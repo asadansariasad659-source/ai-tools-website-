@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
   alternates: { canonical: '/' },
   verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
-  other: { monetag: "b083582de030707cd14eaed4bcb29e99" }, adsenseClient ? { 'google-adsense-account': adsenseClient } : undefined,
+  other: { monetag: "60d467cca93fae72693d116242ec4d39" }, adsenseClient ? { 'google-adsense-account': adsenseClient } : undefined,
   icons: {
     icon: [
       { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },
