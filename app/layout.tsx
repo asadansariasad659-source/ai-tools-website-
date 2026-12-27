@@ -26,8 +26,7 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', siteName: siteConfig.name, url: siteConfig.url },
   twitter: { card: 'summary_large_image' },
   alternates: { canonical: '/' },
-  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
-  other: { monetag: "60d467cca93fae72693d116242ec4d39" }, adsenseClient ? { 'google-adsense-account': adsenseClient } : undefined,
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION, other: { monetag: "60d467cca93fae72693d116242ec4d39" } },
   icons: {
     icon: [
       { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },
